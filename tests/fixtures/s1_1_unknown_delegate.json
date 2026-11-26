@@ -1,0 +1,18 @@
+{
+  "type": "eip7702_authorization",
+  "intended_eoa": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+  "authorization": {
+    "chain_id": 1,
+    "delegate": "0x9999999999999999999999999999999999999999",
+    "nonce": 7,
+    "y_parity": 0,
+    "r": "0x10828d8be1b8d245520ae25620b3aafaa8f1fccb8e1a6f38e5f9b2a6db567bad",
+    "s": "0x5af8e9687a1278020e652bc991be3515d398969bcc38ec2480e7edf547828992"
+  },
+  "context": {
+    "active_chain_id": 1,
+    "authority_current_nonce": 7,
+    "authority_current_code": "empty",
+    "delegate_code": "0x5f5ff3"
+  }
+}

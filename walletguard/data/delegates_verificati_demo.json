@@ -1,0 +1,13 @@
+{
+  "schema": "walletguard.delegates.v2",
+  "note": "Allowlist della DEMO LOCALE, separata da quella operativa. Vale solo per la chain Anvil 31337 della demo; non e' una prova sul bytecode on-chain corrente di nessuna rete reale.",
+  "entries": [
+    {
+      "chain_id": 31337,
+      "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "codehash": "0x0b68413b34c39cfc1e57fea2ad9fe5581e07a013d1bb08c4156632a4a16ed8b9",
+      "label": "MarkerDelegate (demo_e2e/MarkerDelegate.sol), primo deploy della demo: account di test n. 0 di Anvil, nonce 0",
+      "evidence": "codehash = keccak256 del bytecode runtime (150 byte) estratto dal creation bytecode di demo_e2e/MarkerDelegate.json (solc 0.8.30, evm prague, ottimizzatore 200, senza metadati CBOR). Verificato il 26 nov 2026 su Anvil 1.7.1 (--hardfork prague, chain 31337): dopo il deploy, eth_getCode all'indirizzo coincide byte per byte con il runtime estratto, e keccak256(eth_getCode) = eth_getProof.codeHash = questo valore. La demo lo riverifica a ogni esecuzione."
+    }
+  ]
+}

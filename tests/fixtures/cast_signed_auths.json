@@ -1,0 +1,6 @@
+{
+  "_nota": "Autorizzazioni EIP-7702 firmate da 'cast wallet sign-auth' (Foundry 1.7.1), offline, con la chiave FITTIZIA della demo: keccak256('walletguard-demo: EOA fittizio, solo test locale'). Servono come riscontro indipendente del digest di WalletGuard: la firma non e' prodotta dal codice di WalletGuard.",
+  "authority": "0x0e98904CECC1ce3525E5D3Cdde844b45835dEbac",
+  "approved_chain1_nonce7": "0xf85a019411111111111111111111111111111111111111110780a0d2fe422edaeb21fe727a6864508f9bf0e653c017a031a211ae86a02a671ba7f5a020c62f55cebfefddda14ed61ed7c0018989f7f612aedb0927b52a521c361cf08",
+  "unknown_chain0_nonce7": "0xf85a809499999999999999999999999999999999999999990780a08cccaf28a3589242630ee2fb0d174a07cdb6d9fdc1243d22ff2f889bc5563daca0145134e5abe01d1b260e6fb4eeb5cfdab41d0efffbf906a0ca4be4f15175ef05"
+}

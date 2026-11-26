@@ -1,0 +1,27 @@
+[project]
+name = "walletguard"
+version = "1.4.0"
+description = "Defensive offline analyzer for EIP-7702 authorization requests (research demonstrator)"
+requires-python = ">=3.10"
+dependencies = [
+    "eth-keys>=0.5",
+    "eth-utils>=4.0",
+    "eth-hash[pycryptodome]>=0.7",
+    "rlp>=4.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+# Solo il pacchetto walletguard (con i dati versionati) e' installabile:
+# demo_e2e/ e tests/ restano fuori. Senza questa sezione setuptools vede
+# due pacchetti alla radice e "pip install -e ." fallisce.
+[tool.setuptools.packages.find]
+include = ["walletguard*"]
+
+[tool.setuptools.package-data]
+walletguard = ["data/*.json"]

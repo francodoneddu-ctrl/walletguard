@@ -1,0 +1,52 @@
+Foundry: anvil 1.7.1, cast 1.7.1
+EOA fittizio: 0x0e98904CECC1ce3525E5D3Cdde844b45835dEbac (nessun fondo)
+  [OK] Chain locale in modalita' Prague - chain_id 31337, http://127.0.0.1:<porta>
+MarkerDelegate (NON approvato): 0x5FbDB2315678afecb367f032d93F642f64180aa3
+MarkerDelegate B (per il caso WARN): 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512
+  [OK] Delegato assente dall'allowlist versionata
+  [OK] Fase 0: indirizzo del deploy = voce dell'allowlist demo (chain 31337) - 0x5FbDB2315678afecb367f032d93F642f64180aa3
+  [OK] Fase 0: keccak256(eth_getCode) = codehash versionato = eth_getProof.codeHash - 0x0b68413b34c39cfc1e57fea2ad9fe5581e07a013d1bb08c4156632a4a16ed8b9
+
+Fase A - richiesta di delega a un delegato non approvato, PRIMA della firma
+    S1.1 BLOCK: Delegato richiesto (0x5FbDB2315678afecb367f032d93F642f64180aa3) non in allowlist: blocco predefinito verso delegati non verificati.
+    S1.1 WARN: Autorita' non ricostruibile dalla firma: contesto insufficiente.
+  [OK] Fase A: verdetto BLOCK prima della firma
+  [OK] Fase A: nessuna firma prodotta
+  [OK] Fase A: stato dell'EOA invariato
+
+Fase B - stessa autorizzazione gia' firmata (es. fornita da una dApp), PRIMA dell'invio
+  [OK] Fase B: digest/recupero WalletGuard coerente con cast - autorita' recuperata 0x0e98904CECC1ce3525E5D3Cdde844b45835dEbac
+    S1.1 BLOCK: Delegato richiesto (0x5FbDB2315678afecb367f032d93F642f64180aa3) non in allowlist: blocco predefinito verso delegati non verificati.
+  [OK] Fase B: verdetto BLOCK prima dell'invio
+  [OK] Fase B: nessuna transazione inviata, stato invariato
+  [OK] Fase B: autorita' firmataria diversa dall'EOA -> BLOCK
+
+Fase C - CONTROLLO senza WalletGuard (snapshot poi annullato): cosa sarebbe successo
+  [OK] Fase C: EVM Prague applica davvero la delega 7702 - code 0xef01005fbdb2315678afecb367f032d93f642f64180aa3
+  [OK] Fase C: il delegato scrive il marcatore nello storage dell'EOA
+  [OK] Fase C: nessun movimento di fondi
+  [OK] Fase C: snapshot annullato, EOA tornato allo stato iniziale
+
+Fase F - autorizzazioni MALFORMATE con delegato approvato: WalletGuard le blocca, l'EVM Prague le scarta
+  [OK] Fase F: la variante canonica e' ALLOW (controllo)
+  [OK] Fase F: s alto (n - s, y invertito) -> WalletGuard BLOCK, EVM la scarta - WalletGuard BLOCK, delega applicata dall'EVM: False
+  [OK] Fase F: y_parity = 2 -> WalletGuard BLOCK, EVM la scarta - WalletGuard BLOCK, delega applicata dall'EVM: False
+  [OK] Fase F: r = 0 -> WalletGuard BLOCK, EVM la scarta - WalletGuard BLOCK, delega applicata dall'EVM: False
+  [OK] Fase F: s = 0 -> WalletGuard BLOCK, EVM la scarta - WalletGuard BLOCK, delega applicata dall'EVM: False
+  [OK] Fase F: r >= n -> WalletGuard BLOCK, EVM la scarta - WalletGuard BLOCK, delega applicata dall'EVM: False
+  [OK] Fase F: nonce = 2^64 - 1 -> WalletGuard BLOCK, EVM la scarta - WalletGuard BLOCK, delega applicata dall'EVM: False
+  [OK] Fase F: EOA invariato dopo le prove
+
+Fase D - stesso flusso con l'allowlist DEMO verificata (data/delegates_verificati_demo.json: chain, indirizzo, codehash)
+  [OK] Fase D: verdetto ALLOW
+  [OK] Fase D: delega applicata e marcatore = 1
+
+Fase E - l'EOA e' ora delegato; richiesta di passare a un altro delegato
+    S1.1 WARN: Delega corrente (0x5FbDB2315678afecb367f032d93F642f64180aa3) diversa da quella richiesta ma approvata: cambio di delegato.
+  [OK] Fase E: delega corrente approvata, nuovo delegato approvato -> WARN, senza conferma non parte nulla
+    S1.1 BLOCK: Delegato richiesto (0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512) non in allowlist: blocco predefinito verso delegati non verificati.
+    S1.1 WARN: Autorita' non ricostruibile dalla firma: contesto insufficiente.
+    S1.1 WARN: Delega corrente (0x5FbDB2315678afecb367f032d93F642f64180aa3) diversa da quella richiesta ma approvata: cambio di delegato.
+  [OK] Fase E: delega corrente approvata, nuovo delegato NON approvato -> BLOCK prima della firma
+
+TUTTE LE VERIFICHE OK (27/27)

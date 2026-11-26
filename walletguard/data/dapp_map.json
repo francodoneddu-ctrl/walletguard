@@ -1,0 +1,8 @@
+{
+  "app.esempio.xyz": {
+    "expected_domain": "Esempio dApp",
+    "expected_verifying_contract": "0x4444444444444444444444444444444444444444",
+    "brand_tokens": ["esempio"],
+    "note": "Voce di esempio per il Gruppo 3. Tre valori distinti e non equivalenti."
+  }
+}

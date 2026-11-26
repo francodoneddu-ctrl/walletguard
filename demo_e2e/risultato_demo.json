@@ -1,0 +1,151 @@
+{
+  "esito": "TUTTE LE VERIFICHE OK",
+  "foundry": {
+    "anvil": "1.7.1",
+    "cast": "1.7.1"
+  },
+  "chain": {
+    "id": 31337,
+    "hardfork": "prague",
+    "host": "127.0.0.1",
+    "fork": null
+  },
+  "eoa_fittizio": "0x0e98904CECC1ce3525E5D3Cdde844b45835dEbac",
+  "verifiche": [
+    {
+      "verifica": "Chain locale in modalita' Prague",
+      "ok": true,
+      "dettaglio": "chain_id 31337, http://127.0.0.1:<porta><porta>"
+    },
+    {
+      "verifica": "Delegato assente dall'allowlist versionata",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase 0: indirizzo del deploy = voce dell'allowlist demo (chain 31337)",
+      "ok": true,
+      "dettaglio": "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+    },
+    {
+      "verifica": "Fase 0: keccak256(eth_getCode) = codehash versionato = eth_getProof.codeHash",
+      "ok": true,
+      "dettaglio": "0x0b68413b34c39cfc1e57fea2ad9fe5581e07a013d1bb08c4156632a4a16ed8b9"
+    },
+    {
+      "verifica": "Fase A: verdetto BLOCK prima della firma",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase A: nessuna firma prodotta",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase A: stato dell'EOA invariato",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase B: digest/recupero WalletGuard coerente con cast",
+      "ok": true,
+      "dettaglio": "autorita' recuperata 0x0e98904CECC1ce3525E5D3Cdde844b45835dEbac"
+    },
+    {
+      "verifica": "Fase B: verdetto BLOCK prima dell'invio",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase B: nessuna transazione inviata, stato invariato",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase B: autorita' firmataria diversa dall'EOA -> BLOCK",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase C: EVM Prague applica davvero la delega 7702",
+      "ok": true,
+      "dettaglio": "code 0xef01005fbdb2315678afecb367f032d93f642f64180aa3"
+    },
+    {
+      "verifica": "Fase C: il delegato scrive il marcatore nello storage dell'EOA",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase C: nessun movimento di fondi",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase C: snapshot annullato, EOA tornato allo stato iniziale",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase F: la variante canonica e' ALLOW (controllo)",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase F: s alto (n - s, y invertito) -> WalletGuard BLOCK, EVM la scarta",
+      "ok": true,
+      "dettaglio": "WalletGuard BLOCK, delega applicata dall'EVM: False"
+    },
+    {
+      "verifica": "Fase F: y_parity = 2 -> WalletGuard BLOCK, EVM la scarta",
+      "ok": true,
+      "dettaglio": "WalletGuard BLOCK, delega applicata dall'EVM: False"
+    },
+    {
+      "verifica": "Fase F: r = 0 -> WalletGuard BLOCK, EVM la scarta",
+      "ok": true,
+      "dettaglio": "WalletGuard BLOCK, delega applicata dall'EVM: False"
+    },
+    {
+      "verifica": "Fase F: s = 0 -> WalletGuard BLOCK, EVM la scarta",
+      "ok": true,
+      "dettaglio": "WalletGuard BLOCK, delega applicata dall'EVM: False"
+    },
+    {
+      "verifica": "Fase F: r >= n -> WalletGuard BLOCK, EVM la scarta",
+      "ok": true,
+      "dettaglio": "WalletGuard BLOCK, delega applicata dall'EVM: False"
+    },
+    {
+      "verifica": "Fase F: nonce = 2^64 - 1 -> WalletGuard BLOCK, EVM la scarta",
+      "ok": true,
+      "dettaglio": "WalletGuard BLOCK, delega applicata dall'EVM: False"
+    },
+    {
+      "verifica": "Fase F: EOA invariato dopo le prove",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase D: verdetto ALLOW",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase D: delega applicata e marcatore = 1",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase E: delega corrente approvata, nuovo delegato approvato -> WARN, senza conferma non parte nulla",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "Fase E: delega corrente approvata, nuovo delegato NON approvato -> BLOCK prima della firma",
+      "ok": true,
+      "dettaglio": ""
+    }
+  ]
+}

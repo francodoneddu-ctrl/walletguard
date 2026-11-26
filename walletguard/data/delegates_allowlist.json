@@ -1,0 +1,5 @@
+{
+  "schema": "walletguard.delegates.v2",
+  "note": "Allowlist OPERATIVA. In v1.4 non contiene alcun delegato: nessuna implementazione EIP-7702 e' stata verificata per reti reali. Ogni voce deve avere chain_id, address e codehash (keccak256 del bytecode runtime), con l'evidenza da cui e' stato ricavato. Le voci d'esempio senza bytecode reale (es. 0x1111...) sono state rimosse: restano solo come fixture in tests/fixtures/.",
+  "entries": []
+}

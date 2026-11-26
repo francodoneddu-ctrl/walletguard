@@ -1,0 +1,13 @@
+{
+  "schema": "walletguard.delegates.v2",
+  "note": "FIXTURE DI TEST, non e' un'allowlist operativa. Gli indirizzi sono segnaposto senza bytecode reale; il codehash e' quello del codice SINTETICO 0x5f5ff3 (PUSH0 PUSH0 RETURN), usato solo per esercitare le regole nei test. Nessuna di queste voci puo' produrre ALLOW con l'allowlist operativa.",
+  "entries": [
+    {
+      "chain_id": 1,
+      "address": "0x1111111111111111111111111111111111111111",
+      "codehash": "0x17c3092b6f26b342c59b9f80e8d3d8f3ae124106cbd6c0c7f36e6f7951ee0c12",
+      "label": "FIXTURE: delegato d'esempio (ex voce di data/ fino a v1.3)",
+      "evidence": "nessuna: codice sintetico 0x5f5ff3"
+    }
+  ]
+}
