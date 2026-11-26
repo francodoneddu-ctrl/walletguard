@@ -1,5 +1,7 @@
 # WalletGuard
 
+[![verify](https://github.com/francodoneddu-ctrl/walletguard/actions/workflows/verify.yml/badge.svg)](https://github.com/francodoneddu-ctrl/walletguard/actions/workflows/verify.yml)
+
 A defensive, **offline** analyzer for EIP-7702 authorization requests. It
 looks at an authorization **before** it is signed or broadcast and returns a
 verdict — `ALLOW`, `WARN` or `BLOCK` — with the reasons.
@@ -69,6 +71,18 @@ python3 -m venv .venv
 Expected: `204 passed, 1 skipped` without Foundry (the end-to-end test is
 skipped), `205 passed` with Foundry ≥ 1.5.0 on the `PATH`.
 
+### One command: PASS / FAIL
+
+```
+.venv/bin/python verify.py
+```
+
+Runs the offline tests and, if Foundry is installed, the end-to-end demo
+on a local Anvil chain, then prints a single `PASS` or `FAIL` line (exit
+code 0 only on `PASS`). `--require-e2e` makes a missing Foundry a `FAIL`;
+that is how CI runs it on every push (see `.github/workflows/verify.yml`,
+Foundry pinned to 1.7.1).
+
 ## Local demo (Anvil, Prague)
 
 ```
@@ -111,7 +125,6 @@ An unsigned request (no `y_parity`, `r`, `s`) is the pre-signature case.
 
 ## Open items
 
-- One-command end-to-end PASS/FAIL proof on Anvil Prague (planned).
 - Integration with a real wallet (blocking before signing or sending).
 - Other request types (ERC-20 approvals, Permit/Permit2, `eth_sign`, EIP-712,
   dApp origin) are **stubs** that always return `WARN`.
@@ -124,6 +137,7 @@ An unsigned request (no `y_parity`, `r`, `s`) is the pre-signature case.
 walletguard/            analyzer, EIP-7702 detector, input validation, data
 demo_e2e/               local Anvil demo and the MarkerDelegate contract
 tests/                  204 offline tests + 1 end-to-end test
+verify.py               one-command PASS / FAIL (tests + Anvil demo)
 LEGGIMI_it.md           full Italian notes and per-version changelog
 ```
 

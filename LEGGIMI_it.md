@@ -573,6 +573,16 @@ questa fixture (`tests/allowlist_fixture.py`) e il campo
 
 Le versioni precedenti sono conservate dall'autore come archivi separati.
 
+## Verifica con un solo comando e CI (26 nov 2026)
+
+`python verify.py` esegue i test offline e, se Foundry è installato, la
+demo end-to-end su Anvil Prague; stampa una sola riga finale, `PASS` o
+`FAIL` (codice di uscita 0 solo con `PASS`). Con `--require-e2e` l'assenza
+di Foundry dà `FAIL`. Verificato: PASS con Foundry 1.7.1 (204 test + demo
+27/27); FAIL, con il motivo, alterando di un carattere il codehash
+versionato di MarkerDelegate. GitHub Actions (`.github/workflows/verify.yml`,
+Foundry fissato a 1.7.1) lo esegue a ogni push.
+
 ## Fase 2 (fuori v1)
 
 Giudizio sul **codice** del delegato e soglia percentuale sul saldo

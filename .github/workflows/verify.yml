@@ -1,0 +1,37 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Foundry 1.7.1 (anvil, cast)
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.7.1
+
+      - name: Install WalletGuard
+        run: python -m pip install -e ".[test]"
+
+      - name: Verify (offline tests + Anvil Prague end-to-end demo)
+        run: python verify.py --require-e2e
+
+      - name: Keep the demo output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-output
+          path: demo_e2e/risultato_demo.json
