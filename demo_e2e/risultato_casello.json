@@ -1,0 +1,101 @@
+{
+  "esito": "TUTTE LE VERIFICHE OK",
+  "foundry": {
+    "anvil": "1.7.1",
+    "cast": "1.7.1"
+  },
+  "chain": {
+    "id": 31337,
+    "hardfork": "prague",
+    "host": "127.0.0.1",
+    "fork": null
+  },
+  "client_wallet": "cast (Foundry) via casello RPC",
+  "verifiche": [
+    {
+      "verifica": "Fase 0: delegato verificato = voce dell'allowlist demo, codehash on-chain coincidente",
+      "ok": true,
+      "dettaglio": "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+    },
+    {
+      "verifica": "Fase 0: secondo deploy fuori allowlist",
+      "ok": true,
+      "dettaglio": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"
+    },
+    {
+      "verifica": "Il wallet vede la stessa chain attraverso il casello",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G1: il wallet riceve un errore dal casello (BLOCK)",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G1: nessun blocco nuovo sul nodo",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G1: nonce dello sponsor invariato (la tx non e' mai arrivata)",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G1: EOA invariato",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G2: senza casello la delega verso il contratto non approvato viene applicata davvero",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G2: snapshot annullato, EOA tornato allo stato iniziale",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G3: transazione inoltrata dal casello e minata",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G3: delega applicata on-chain al contratto verificato",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G3b: autorita' fuori dai conti protetti -> BLOCK",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G4: transazione normale inoltrata e minata",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G5: anvil_setCode rifiutato, codice dell'EOA invariato",
+      "ok": true,
+      "dettaglio": "anvil_setCode: {'code': -32601, 'message': \"Metodo 'anvil_setCode' non ammesso dal casello WalletGuard.\"}"
+    },
+    {
+      "verifica": "G5: evm_snapshot rifiutato",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G5: eth_sendTransaction con authorizationList rifiutato",
+      "ok": true,
+      "dettaglio": ""
+    },
+    {
+      "verifica": "G6: registro delle decisioni scritto",
+      "ok": true,
+      "dettaglio": "RESPINTA, INOLTRATA, RESPINTA, METODO_RIFIUTATO, METODO_RIFIUTATO, RESPINTA"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Wallet Guard — v1.4 (analizzatore offline) + demo EIP-7702 su chain locale
+# Wallet Guard — v1.5 (analizzatore + casello RPC) + demo EIP-7702 su chain locale
 
 Analizzatore **difensivo** di richieste wallet. Riceve una richiesta
 sintetica (già decodificata), applica le regole del catalogo e
@@ -582,6 +582,112 @@ di Foundry dà `FAIL`. Verificato: PASS con Foundry 1.7.1 (204 test + demo
 27/27); FAIL, con il motivo, alterando di un carattere il codehash
 versionato di MarkerDelegate. GitHub Actions (`.github/workflows/verify.yml`,
 Foundry fissato a 1.7.1) lo esegue a ogni push.
+
+## v1.5 — Casello RPC: il blocco tra wallet e nodo (27 nov 2026)
+
+Base: v1.4 (204 passed + demo 27/27, PASS anche sul Mac il 27 nov 2026
+con `AVVIA_VERIFICA.command`). La v1.5 aggiunge un pezzo nuovo; il
+detector, la validazione e l'allowlist non sono cambiati.
+
+### Cosa fa
+
+`walletguard/rpc_guard.py` è un piccolo server JSON-RPC che si mette tra
+un wallet qualunque e il nodo. Nel wallet si indica come RPC l'indirizzo
+del casello invece di quello del nodo:
+
+```
+.venv/bin/python -m walletguard.rpc_guard --upstream http://127.0.0.1:8545 \
+    --port 8546 --demo-allowlist --conto 0x<account protetto> --log casello.jsonl
+```
+
+| Richiesta del wallet | Cosa fa il casello |
+| --- | --- |
+| `eth_sendRawTransaction` con transazione **tipo 0x04** (EIP-7702) | decodifica la authorization list, legge dal nodo chain, nonce e codice dell'autorità e il bytecode del delegato, analizza ogni tupla con WalletGuard. **Inoltra solo se tutte sono ALLOW**, altrimenti risponde con errore `-32003` e i motivi: la transazione non arriva mai al nodo |
+| `eth_sendRawTransaction` di altri tipi | inoltra (fuori dal perimetro EIP-7702) |
+| `eth_sendTransaction` con `authorizationList` | **rifiuta**: firmerebbe il nodo e la guardia non potrebbe verificare la firma prima dell'invio |
+| altri `eth_*`, `net_*`, `web3_*` | inoltra |
+| tutto il resto (`anvil_*`, `evm_*`, `debug_*`, `personal_*`, `admin_*`…) | **rifiuta**: un wallet non ne ha bisogno e alcuni aggirerebbero la guardia (es. `anvil_setCode`) |
+
+Regole (fail-closed): WARN viene **respinto** (nel casello non c'è un
+utente a cui chiedere conferma); transazione non decodificabile, firma
+del mittente non valida, lista vuota, nodo che non risponde, errore
+interno → respinta. Con `--conto` (ripetibile) solo le autorità indicate
+possono delegare: una tupla firmata da un altro account è BLOCK.
+
+Dettagli dello standard gestiti: se l'autorità è anche il mittente della
+transazione, il nonce firmato deve essere quello del conto **+ 1**
+(EIP-7702 incrementa il nonce del mittente prima della lista); più tuple
+della stessa autorità nella stessa transazione sono valutate in
+sequenza (nonce crescente, delega già impostata dalla precedente).
+
+### Prova end-to-end (`demo_e2e/demo_casello.py`)
+
+Il wallet è `cast` di Foundry, un client reale che firma e invia da solo;
+punta al casello, che inoltra a un Anvil Prague locale.
+
+| Fase | Esito verificato |
+| --- | --- |
+| G1 delega a contratto **non** approvato | il wallet riceve "WalletGuard BLOCK"; nessun blocco nuovo, nonce dello sponsor invariato, EOA invariato |
+| G2 **controllo**: stessa transazione direttamente al nodo (snapshot annullato) | la delega viene applicata davvero: il blocco del casello ha un effetto reale |
+| G3 delega al contratto verificato (chain + indirizzo + codehash) | inoltrata, minata, delega applicata on-chain |
+| G3b stessa delega firmata da un account non protetto | BLOCK |
+| G4 transazione normale | inoltrata e minata |
+| G5 `anvil_setCode`, `evm_snapshot`, `eth_sendTransaction` con authorizationList | rifiutati, codice dell'EOA invariato |
+| G6 registro delle decisioni | scritto (RESPINTA / INOLTRATA / METODO_RIFIUTATO) |
+
+Risultato: **TUTTE LE VERIFICHE OK (17/17)**. `verify.py` ora esegue
+entrambe le demo; GitHub Actions le esegue a ogni push.
+
+### Test
+
+- `tests/test_v15_rpc_guard.py`: 45 test offline (nodo simulato):
+  decodifica, inoltro/rifiuto, codehash cambiato, nonce stantio, chain
+  diversa, autorità con codice, autosponsorizzazione (nonce + 1), tuple
+  ripetute, s alto, lista vuota, raw illeggibile, firma del mittente
+  corrotta, nodo spento, errore interno, allowlist operativa vuota, metodi
+  amministrativi, perimetro solo locale, server HTTP con batch.
+- `tests/test_e2e_anvil.py`: aggiunto il test della demo del casello.
+- 5.000 transazioni 0x04 corrotte a caso: zero eccezioni. Con `--conto`,
+  nessuna transazione inoltrata ha una tupla diversa da quella lecita
+  (sono passate solo mutazioni del corpo della transazione: gas, commissioni,
+  mittente). Senza `--conto` una firma alterata può far recuperare
+  un'autorità casuale: la tupla resta valida per quell'account e il delegato
+  è approvato, quindi passa. È il motivo per cui `--conto` esiste.
+
+Totale: **249 passed, 2 skipped** senza Foundry; con Foundry 1.7.1
+`verify.py --require-e2e` dà **PASS** (249 test + demo 27/27 + casello 17/17).
+
+### Limiti dichiarati
+
+- **Blocca prima dell'invio, non prima della firma.** La firma avviene
+  nel wallet; per bloccare prima della firma serve un'integrazione dentro
+  il wallet (es. MetaMask Snaps — non verificato se oggi permetta di
+  intercettare le firme 7702).
+- **Solo chain locale.** Il casello ascolta solo su 127.0.0.1 e inoltra
+  solo a un nodo 127.0.0.1/localhost. Collegarlo a una rete reale è fuori
+  perimetro.
+- **Fiducia nel nodo.** Nonce, codice e bytecode sono letti dal nodo a
+  cui il casello inoltra: un nodo compromesso può mentire.
+- **Solo EIP-7702.** Le altre transazioni passano senza analisi (i
+  detector per approvazioni, Permit ecc. sono ancora stub).
+- **Revoca** (delega verso l'indirizzo zero): trattata come delegato
+  fuori allowlist, quindi BLOCK. Scelta prudente, da decidere.
+- **Provato con `cast`**, non con MetaMask o Rabby: qualunque wallet che
+  accetta un RPC personalizzato dovrebbe funzionare allo stesso modo, ma
+  non è stato verificato.
+
+### File
+
+- nuovi: `walletguard/rpc_guard.py`, `demo_e2e/demo_casello.py`,
+  `demo_e2e/risultato_casello.json`, `tests/test_v15_rpc_guard.py`
+- modificati: `verify.py` (seconda demo), `tests/test_e2e_anvil.py`,
+  `.github/workflows/verify.yml` (conserva anche l'esito del casello),
+  versione 1.5.0 in `pyproject.toml` e `walletguard/__init__.py`
+
+### Come tornare alla v1.4
+
+Cancellare i quattro file nuovi e ripristinare gli altri dal commit
+v1.4 su GitHub (o da `backup_prima_della_v1.5.zip` nella cartella sul Mac).
 
 ## Fase 2 (fuori v1)
 

@@ -4,8 +4,12 @@ WalletGuard — one-command verification (PASS / FAIL).
 
 Runs, in order:
   1. the offline test suite (pytest), which must pass;
-  2. the end-to-end demo on a local Anvil chain (Prague hardfork), if
-     Foundry (anvil, cast >= 1.5.0) is available.
+  2. the end-to-end demos on a local Anvil chain (Prague hardfork), if
+     Foundry (anvil, cast >= 1.5.0) is available:
+       - demo_7702.py: wallet hooks before signing and before sending;
+       - demo_casello.py: a real client (cast) sending through the RPC
+         guard, which blocks unapproved EIP-7702 delegations before they
+         reach the node.
 
 Prints one final line, PASS or FAIL, and exits 0 only on PASS.
 
@@ -55,18 +59,31 @@ def run_tests() -> tuple[bool, str]:
     return proc.returncode == 0, tail
 
 
-def run_e2e() -> tuple[str, str]:
-    """Return (status, detail) with status in PASS / FAIL / SKIPPED."""
+DEMOS = [
+    ("end-to-end demo (Anvil, Prague)", "demo_7702.py", "risultato_demo.json"),
+    ("RPC guard demo (wallet -> guard -> Anvil)", "demo_casello.py",
+     "risultato_casello.json"),
+]
+
+
+def _foundry() -> tuple[dict | None, str]:
     anvil, cast = _binary("anvil", "WG_ANVIL"), _binary("cast", "WG_CAST")
     if not anvil or not cast:
-        return "SKIPPED", "Foundry (anvil, cast) not found"
+        return None, "Foundry (anvil, cast) not found"
     va, vc = _version(anvil), _version(cast)
     if not va or not vc or min(va, vc) < MIN_FOUNDRY:
-        return "SKIPPED", f"Foundry >= {'.'.join(map(str, MIN_FOUNDRY))} required"
-    env = {**os.environ, "WG_ANVIL": anvil, "WG_CAST": cast}
-    result_file = ROOT / "demo_e2e" / "risultato_demo.json"
+        return None, f"Foundry >= {'.'.join(map(str, MIN_FOUNDRY))} required"
+    return {**os.environ, "WG_ANVIL": anvil, "WG_CAST": cast}, ""
+
+
+def run_e2e(script: str, result_name: str) -> tuple[str, str]:
+    """Return (status, detail) with status in PASS / FAIL / SKIPPED."""
+    env, why = _foundry()
+    if env is None:
+        return "SKIPPED", why
+    result_file = ROOT / "demo_e2e" / result_name
     before = result_file.stat().st_mtime_ns if result_file.exists() else None
-    proc = subprocess.run([sys.executable, str(ROOT / "demo_e2e" / "demo_7702.py")],
+    proc = subprocess.run([sys.executable, str(ROOT / "demo_e2e" / script)],
                           cwd=ROOT, env=env, capture_output=True, text=True)
     lines = proc.stdout.strip().splitlines()
     last = lines[-1] if lines else proc.stderr.strip()[-300:]
@@ -89,10 +106,17 @@ def main() -> int:
     print("WalletGuard verification")
     t_ok, t_detail = run_tests()
     print(f"  [{'PASS' if t_ok else 'FAIL'}] offline tests: {t_detail}")
-    e_status, e_detail = run_e2e()
-    print(f"  [{e_status}] end-to-end demo (Anvil, Prague): {e_detail}")
-    ok = t_ok and (e_status == "PASS" or (e_status == "SKIPPED" and not require_e2e))
-    if e_status == "SKIPPED" and not require_e2e:
+    ok = t_ok
+    skipped = False
+    for label, script, result_name in DEMOS:
+        e_status, e_detail = run_e2e(script, result_name)
+        print(f"  [{e_status}] {label}: {e_detail}")
+        if e_status == "SKIPPED":
+            skipped = True
+            ok = ok and not require_e2e
+        else:
+            ok = ok and e_status == "PASS"
+    if skipped and not require_e2e:
         print("  note: the end-to-end part was not run; install Foundry to run it")
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1

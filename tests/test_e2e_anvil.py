@@ -49,3 +49,22 @@ def test_demo_e2e_anvil_prague():
     assert esito["chain"] == {"id": 31337, "hardfork": "prague",
                               "host": "127.0.0.1", "fork": None}
     assert all(v["ok"] for v in esito["verifiche"])
+
+
+CASELLO = ROOT / "demo_e2e" / "demo_casello.py"
+
+
+@pytest.mark.skipif(not DISPONIBILE,
+                    reason="Foundry >= 1.5.0 (anvil, cast) non disponibile: "
+                           "parte EVM non verificata")
+def test_demo_casello_rpc_anvil_prague():
+    """v1.5: un client reale (cast) passa dal casello RPC; la delega verso un
+    contratto non approvato non arriva al nodo, quella verificata si'."""
+    proc = subprocess.run([sys.executable, str(CASELLO)], capture_output=True,
+                          text=True, timeout=300, cwd=ROOT)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    esito = json.loads((ROOT / "demo_e2e" / "risultato_casello.json").read_text())
+    assert esito["esito"] == "TUTTE LE VERIFICHE OK"
+    assert esito["chain"] == {"id": 31337, "hardfork": "prague",
+                              "host": "127.0.0.1", "fork": None}
+    assert all(v["ok"] for v in esito["verifiche"])

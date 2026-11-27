@@ -2,13 +2,16 @@
 
 [![verify](https://github.com/francodoneddu-ctrl/walletguard/actions/workflows/verify.yml/badge.svg)](https://github.com/francodoneddu-ctrl/walletguard/actions/workflows/verify.yml)
 
-A defensive, **offline** analyzer for EIP-7702 authorization requests. It
-looks at an authorization **before** it is signed or broadcast and returns a
-verdict — `ALLOW`, `WARN` or `BLOCK` — with the reasons.
+A defensive analyzer for EIP-7702 authorization requests. It looks at an
+authorization **before** it is signed or broadcast and returns a verdict —
+`ALLOW`, `WARN` or `BLOCK` — with the reasons. Since v1.5 it also ships an
+**RPC guard**: a JSON-RPC endpoint placed between any wallet and a node that
+drops unapproved EIP-7702 delegations before they reach the network.
 
-> **Status:** research demonstrator, v1.4.0. Not a product, not a wallet, not
-> audited. 204 tests pass offline (205 with Foundry); the local Anvil demo
-> passes 27/27 checks. See [Open items](#open-items) for what is **not** done.
+> **Status:** research demonstrator, v1.5.0. Not a product, not a wallet, not
+> audited. 249 tests pass offline (251 with Foundry); the local Anvil demos
+> pass 27/27 (wallet hooks) and 17/17 (RPC guard). See
+> [Open items](#open-items) for what is **not** done.
 
 ## Why
 
@@ -68,8 +71,8 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-Expected: `204 passed, 1 skipped` without Foundry (the end-to-end test is
-skipped), `205 passed` with Foundry ≥ 1.5.0 on the `PATH`.
+Expected: `249 passed, 2 skipped` without Foundry (the two end-to-end tests
+are skipped), `251 passed` with Foundry ≥ 1.5.0 on the `PATH`.
 
 ### One command: PASS / FAIL
 
@@ -77,7 +80,7 @@ skipped), `205 passed` with Foundry ≥ 1.5.0 on the `PATH`.
 .venv/bin/python verify.py
 ```
 
-Runs the offline tests and, if Foundry is installed, the end-to-end demo
+Runs the offline tests and, if Foundry is installed, both end-to-end demos
 on a local Anvil chain, then prints a single `PASS` or `FAIL` line (exit
 code 0 only on `PASS`). `--require-e2e` makes a missing Foundry a `FAIL`;
 that is how CI runs it on every push (see `.github/workflows/verify.yml`,
@@ -105,6 +108,51 @@ signing and before sending:
 Last run: `TUTTE LE VERIFICHE OK (27/27)` — full output in
 `demo_e2e/output_demo.txt`, structured result in `demo_e2e/risultato_demo.json`.
 
+## RPC guard (v1.5)
+
+```
+.venv/bin/python -m walletguard.rpc_guard --upstream http://127.0.0.1:8545 \
+    --port 8546 --demo-allowlist --conto 0x<protected account> --log guard.jsonl
+```
+
+Point the wallet's RPC at `http://127.0.0.1:8546` instead of the node.
+
+| Wallet request | Guard |
+| --- | --- |
+| `eth_sendRawTransaction`, **type 0x04** | decodes the authorization list, reads chain, authority nonce/code and delegate bytecode from the node, analyzes every tuple; forwards **only if all are `ALLOW`**, otherwise returns JSON-RPC error `-32003` with the reasons |
+| `eth_sendRawTransaction`, other types | forwarded |
+| `eth_sendTransaction` with `authorizationList` | rejected (the node would sign; the guard cannot check the signature first) |
+| other `eth_*`, `net_*`, `web3_*` | forwarded |
+| anything else (`anvil_*`, `evm_*`, `debug_*`, `personal_*`, …) | rejected (e.g. `anvil_setCode` would bypass the guard) |
+
+Fail-closed: `WARN` is rejected (no user to confirm inside the guard); an
+undecodable transaction, bad sender signature, empty list, unreachable node or
+internal error is rejected. `--conto` (repeatable) restricts which authorities
+may delegate. Handles the EIP-7702 nonce rule for self-sponsored transactions
+(authority = sender → signed nonce = account nonce + 1) and several tuples from
+the same authority in one list. Listens on `127.0.0.1` only and forwards only to
+a local node.
+
+End-to-end proof, `demo_e2e/demo_casello.py`: a real client (Foundry `cast`)
+signs and sends through the guard to a local Anvil Prague node.
+
+- unapproved delegate → the wallet gets `WalletGuard BLOCK`; no new block,
+  sponsor nonce and account code unchanged;
+- **control branch** (same transaction sent straight to the node, on a
+  reverted snapshot): the delegation is really applied;
+- verified delegate (chain + address + codehash) → forwarded, mined, applied;
+- same delegation signed by a non-protected account → `BLOCK`;
+- plain transaction → forwarded; `anvil_setCode`, `evm_snapshot`,
+  `eth_sendTransaction` with `authorizationList` → rejected;
+- decision log written.
+
+Last run: `TUTTE LE VERIFICHE OK (17/17)`, result in
+`demo_e2e/risultato_casello.json`.
+
+Limits: it blocks **before broadcast, not before signing** (the signature is
+made inside the wallet); it trusts the node it forwards to; only EIP-7702
+transactions are analyzed; tested with `cast`, not yet with MetaMask or Rabby.
+
 ## Request format
 
 ```json
@@ -125,7 +173,13 @@ An unsigned request (no `y_parity`, `r`, `s`) is the pre-signature case.
 
 ## Open items
 
-- Integration with a real wallet (blocking before signing or sending).
+- Blocking **before signing** inside a real wallet (the RPC guard blocks
+  before broadcast). Not verified whether MetaMask Snaps can intercept
+  EIP-7702 signatures today.
+- RPC guard tested with `cast` only; MetaMask / Rabby on a custom RPC not
+  yet tried.
+- Revocation (delegation to the zero address) is treated as an unlisted
+  delegate (`BLOCK`).
 - Other request types (ERC-20 approvals, Permit/Permit2, `eth_sign`, EIP-712,
   dApp origin) are **stubs** that always return `WARN`.
 - The analyzer judges the **identity** of the delegate code, not its
@@ -134,10 +188,12 @@ An unsigned request (no `y_parity`, `r`, `s`) is the pre-signature case.
 ## Project layout
 
 ```
-walletguard/            analyzer, EIP-7702 detector, input validation, data
-demo_e2e/               local Anvil demo and the MarkerDelegate contract
-tests/                  204 offline tests + 1 end-to-end test
-verify.py               one-command PASS / FAIL (tests + Anvil demo)
+walletguard/            analyzer, EIP-7702 detector, input validation, data,
+                        rpc_guard.py (v1.5)
+demo_e2e/               local Anvil demos (wallet hooks, RPC guard) and the
+                        MarkerDelegate contract
+tests/                  249 offline tests + 2 end-to-end tests
+verify.py               one-command PASS / FAIL (tests + both Anvil demos)
 LEGGIMI_it.md           full Italian notes and per-version changelog
 ```
 

@@ -1,6 +1,6 @@
 [project]
 name = "walletguard"
-version = "1.4.0"
+version = "1.5.0"
 description = "Defensive offline analyzer for EIP-7702 authorization requests (research demonstrator)"
 requires-python = ">=3.10"
 dependencies = [
