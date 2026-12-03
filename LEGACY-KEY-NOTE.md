@@ -36,6 +36,14 @@ This is not a wallet bug; it is how EIP-7702 works. ethereum.org states it
 plainly: the EOA's private key keeps full control after delegation, so a single
 key can still bypass any signing policy implemented in the delegate.
 
+The same limit is noted in the academic literature: Kiraz and Kardas observe
+that EIP-7702 does not by itself create an irreversible post-quantum authority
+switch, because the delegation authorization is still produced under the legacy
+secp256k1 key, which can later authorize a different delegation
+("Post-Quantum Migration for Bitcoin and Ethereum: Hidden-Key Proofs,
+Finalization, and Enforcement", IACR ePrint 2026/352,
+https://eprint.iacr.org/2026/352).
+
 Protocol-level fixes are being designed but are not live. EIP-7851
 ("Code-Controlled EOA Delegation") would let a delegated EOA permanently disable
 its residual ECDSA authority, and EIP-8151 would make `ecrecover` aware of that
