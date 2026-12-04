@@ -1,0 +1,35 @@
+{
+ "seed": 20261204,
+ "A_analizzatore": {
+  "casi": 5000,
+  "esiti": {
+   "ALLOW": 1120,
+   "WARN": 1078,
+   "BLOCK": 2802
+  },
+  "eccezioni": 0,
+  "esempi_eccezioni": [],
+  "block_errore_interno": 0,
+  "allow_impropri": 0,
+  "indici_allow_impropri": []
+ },
+ "B_casello_con_conti": {
+  "casi": 5000,
+  "conti": [
+   "0xb00532aD0CE7568Ce307d6D37BFC94215e0EB96a"
+  ],
+  "accettate": 1021,
+  "accettate_con_tuple_diverse": 0,
+  "eccezioni": 0,
+  "esempi_eccezioni": []
+ },
+ "B_casello_senza_conti": {
+  "casi": 5000,
+  "conti": null,
+  "accettate": 2199,
+  "accettate_con_tuple_diverse": 1194,
+  "eccezioni": 0,
+  "esempi_eccezioni": []
+ },
+ "esito": "PASS"
+}

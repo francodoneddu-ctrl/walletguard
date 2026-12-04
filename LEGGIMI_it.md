@@ -438,6 +438,9 @@ di test: `tests/test_p0_regressions.py` (20 test).
 5.000 richieste corrotte casuali: zero eccezioni. Gli unici ALLOW sono i
 casi in cui la mutazione casuale ha lasciato la richiesta identica a
 quella lecita.
+*(Nota del 4 dic 2026: lo script di questa prova non era nel repository,
+quindi il risultato non era riproducibile. Sostituito da
+`stress/stress_5000.py`, vedi la sezione v1.6.)*
 
 ### Ancora aperto
 
@@ -564,6 +567,8 @@ questa fixture (`tests/allowlist_fixture.py`) e il campo
 - Eseguito (Linux, Python 3.13, Foundry 1.7.1): 205 passed; demo 27/27;
   5.000 richieste corrotte casuali senza eccezioni (gli unici ALLOW sono
   richieste rimaste identiche a quella lecita).
+  *(Nota del 4 dic 2026: script non versionato all'epoca; prova
+  riproducibile in `stress/stress_5000.py`, sezione v1.6.)*
 - Eseguito sul Mac (26 nov 2026): 204 passed, 1 skipped (`risultato_test.txt`).
 - **Aperto:** demo su Anvil sul Mac (Foundry non installato lì); prova end-to-end unica
   PASS/FAIL (obiettivo 3); integrazione con un wallet reale.
@@ -653,6 +658,8 @@ entrambe le demo; GitHub Actions le esegue a ogni push.
   mittente). Senza `--conto` una firma alterata può far recuperare
   un'autorità casuale: la tupla resta valida per quell'account e il delegato
   è approvato, quindi passa. È il motivo per cui `--conto` esiste.
+  *(Nota del 4 dic 2026: script non versionato all'epoca; prova
+  riproducibile in `stress/stress_5000.py`, sezione v1.6.)*
 
 Totale: **249 passed, 2 skipped** senza Foundry; con Foundry 1.7.1
 `verify.py --require-e2e` dà **PASS** (249 test + demo 27/27 + casello 17/17).
@@ -699,3 +706,77 @@ richiedono la simulazione dell'esecuzione. Va usato Foundry/Anvil con
 repository e confermata eseguendo davvero l'e2e**, non data per buona
 dalle sole note di rilascio. La v1 non dipende da Foundry.
 ```
+
+## v1.6 — non rilasciata, in preparazione (4 dic 2026)
+
+Base: `c0d8f1f` (codice v1.5.0, più FINDING.md e LEGACY-KEY-NOTE.md).
+`pyproject.toml` resta **1.5.0** finché la release non viene decisa: per
+questo non esistono ancora tag.
+
+### F4 — S1.1c, mutabilità del puntatore dei delegati proxy
+
+Nuovo modulo `walletguard/detectors/proxy_7702.py`, chiamato da
+`_check_requested_delegate` solo dopo che il codehash del delegato ha
+superato l'allowlist. Classifica il bytecode e applica regole conservative:
+
+| Delegato | Condizione | Verdetto |
+|---|---|---|
+| senza `DELEGATECALL` (diretto) | — | invariato |
+| proxy EIP-1967 / beacon / transparent | metadati del proxy assenti o malformati | BLOCK |
+| idem | un'autorità di upgrade ≠ zero, o nessuna indicata | BLOCK |
+| idem | implementazione non in allowlist, codehash diverso o bytecode assente | BLOCK |
+| idem | implementazione a sua volta aggiornabile (UUPS/beacon) | BLOCK |
+| idem | autorità tutte a zero **e** implementazione verificata | **WARN** (mai ALLOW) |
+| proxy minimale EIP-1167 | implementazione verificata | nessun segnale |
+| altro codice con `DELEGATECALL` | schema non riconosciuto | WARN |
+
+I metadati (`context.delegate_proxy`: implementazione, suo bytecode,
+autorità di upgrade) li fornisce chi costruisce la richiesta. Il casello
+v1.5 non li legge ancora: per i proxy riconosciuti respinge (fail-closed).
+Possibile falso positivo: delegati che usano `DELEGATECALL` verso moduli
+scelti a ogni chiamata ottengono WARN.
+
+Test: `tests/test_v16_s11c_proxy.py`, 29 test su bytecode compilati da
+OpenZeppelin Contracts 5.1.0 (`tests/fixtures/proxy_runtime.json`,
+sorgente e script di compilazione nella stessa cartella). Togliendo la
+chiamata a S1.1c, 20 di questi test falliscono.
+
+### Estensione separata `pin_policy`
+
+In `estensioni/pin_policy/`, **fuori dal nucleo** (non importata da
+`walletguard`, non eseguita da `verify.py`). P1/P2 proteggono solo le
+richieste che attraversano il wallet o il casello configurato; W1 rileva
+un cambio di delega dopo il fatto e non lo impedisce. Dettagli nel suo
+LEGGIMI.
+
+### Stress test riproducibile
+
+`python stress/stress_5000.py` (seed 20261204, 5.000 casi per prova,
+circa 2,5 minuti). Esito eseguito il 4 dic 2026 (`stress/risultato_stress.json`):
+
+- **A — analizzatore:** 5.000 richieste mutate; 0 eccezioni; 0 BLOCK per
+  errore interno; **0 ALLOW impropri**. Gli ALLOW (1.120) sono mutazioni
+  senza effetto sul significato (chiavi extra ignorate, maiuscole di un
+  indirizzo, mutazioni nulle) secondo la normalizzazione dello script.
+- **B — casello con `conti`:** 5.000 transazioni 0x04 alterate; 0
+  eccezioni; 1.021 accettate, **0 con authorization list diversa** da quella
+  lecita.
+- **B — casello senza `conti`:** 0 eccezioni; 1.194 accettate con tuple
+  diverse. È il limite già documentato: una firma alterata può far
+  recuperare un'autorità casuale e valida. Per questo esiste `--conto`.
+- Esito complessivo: **PASS**.
+
+### Verifiche eseguite (Linux, Python 3.13.18)
+
+- `python -m pytest -q`: **278 passed, 2 skipped** (senza Foundry).
+- Con Foundry 1.7.1: `pytest` **280 passed**; `verify.py --require-e2e`
+  **PASS** (278 test + demo 27/27 + casello 17/17).
+- `python -m pytest -q estensioni/pin_policy`: **7 passed**.
+- Non ancora eseguito sul Mac.
+
+### Come tornare alla v1.5
+
+`git checkout 8ae3c56` per il codice v1.5.0; in alternativa togliere
+`walletguard/detectors/proxy_7702.py` e la chiamata a `proxy_7702.valuta`
+in `eip7702.py`.
+

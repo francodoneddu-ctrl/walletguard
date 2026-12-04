@@ -8,10 +8,13 @@ authorization **before** it is signed or broadcast and returns a verdict —
 **RPC guard**: a JSON-RPC endpoint placed between any wallet and a node that
 drops unapproved EIP-7702 delegations before they reach the network.
 
-> **Status:** research demonstrator, v1.5.0. Not a product, not a wallet, not
-> audited. 249 tests pass offline (251 with Foundry); the local Anvil demos
-> pass 27/27 (wallet hooks) and 17/17 (RPC guard). See
-> [Open items](#open-items) for what is **not** done.
+> **Status:** research demonstrator. Released version: v1.5.0 (`8ae3c56`).
+> `main` also contains **unreleased** work (proposed v1.6.0): signal S1.1c for
+> upgradeable proxy/beacon delegates. Not a product, not a wallet, not
+> audited, and **not** a protection against quantum attacks. On `main`:
+> 278 tests pass offline (280 with Foundry 1.7.1); the local Anvil demos pass
+> 27/27 (wallet hooks) and 17/17 (RPC guard). See [Open items](#open-items)
+> for what is **not** done.
 
 ## Why
 
@@ -31,6 +34,7 @@ the answer must never be `ALLOW`.
 | Account code is empty or an existing delegation | `BLOCK` |
 | Requested delegate is in the allowlist **for this chain** | `BLOCK` |
 | `keccak256` of the delegate's **runtime bytecode** matches the allowlisted codehash | `BLOCK` |
+| *(unreleased S1.1c)* Delegate is an upgradeable proxy/beacon: pointer mutable, implementation not verified, or proxy facts missing | `BLOCK` (frozen + verified: at most `WARN`) |
 | Missing context (nonce, code, bytecode, chain) | `WARN` — never `ALLOW` |
 | Any internal error, unreadable allowlist, malformed request | `BLOCK` (fail-closed) |
 
@@ -71,8 +75,12 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-Expected: `249 passed, 2 skipped` without Foundry (the two end-to-end tests
-are skipped), `251 passed` with Foundry ≥ 1.5.0 on the `PATH`.
+Expected on `main`: `278 passed, 2 skipped` without Foundry (the two
+end-to-end tests are skipped), `280 passed` with Foundry ≥ 1.5.0 on the `PATH`
+(v1.5.0: 249 / 251).
+
+Stress test (5,000 corrupted requests per run, fixed seed, about 2.5 min):
+`python stress/stress_5000.py` — result in `stress/risultato_stress.json`.
 
 ### One command: PASS / FAIL
 
@@ -184,6 +192,10 @@ An unsigned request (no `y_parity`, `r`, `s`) is the pre-signature case.
   dApp origin) are **stubs** that always return `WARN`.
 - The analyzer judges the **identity** of the delegate code, not its
   behaviour: an allowlisted delegate is *known*, not *safe*.
+- Unreleased S1.1c: an upgradeable proxy/beacon delegate never gets `ALLOW`;
+  frozen upgrade + verified implementation gives at most `WARN`. Proxy facts
+  are supplied by the request builder; the RPC guard does not fetch them yet,
+  so it rejects recognised proxies (fail-closed). See `FINDING.md`.
 
 ## Project layout
 
@@ -192,7 +204,10 @@ walletguard/            analyzer, EIP-7702 detector, input validation, data,
                         rpc_guard.py (v1.5)
 demo_e2e/               local Anvil demos (wallet hooks, RPC guard) and the
                         MarkerDelegate contract
-tests/                  249 offline tests + 2 end-to-end tests
+tests/                  278 offline tests + 2 end-to-end tests (main)
+stress/                 reproducible 5,000-case stress test
+estensioni/pin_policy/  separate prototype (migrated-account policy, monitor);
+                        not part of the core, see its LEGGIMI.md
 verify.py               one-command PASS / FAIL (tests + both Anvil demos)
 LEGGIMI_it.md           full Italian notes and per-version changelog
 ```
