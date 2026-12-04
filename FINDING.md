@@ -2,7 +2,7 @@
 
 **Author:** Francesco Doneddu
 **Component:** WalletGuard v1.4 — EIP-7702 delegate allowlist (`walletguard/detectors/eip7702.py`)
-**Status:** documented boundary / limitation, not a hidden bug. Reproducible locally.
+**Status:** documented boundary of v1.4/v1.5, reproducible locally. **Addressed (unreleased, proposed v1.6.0) by signal S1.1c** — see "Resolution" below.
 **Scope:** local chain, test funds, author-owned target. No real wallet, no third party.
 
 ## TL;DR
@@ -121,7 +121,38 @@ request builder (EIP-1967 slots, admin/owner):
   is frozen and verified).
 
 Fail-closed: missing or malformed proxy metadata → WARN, never ALLOW.
-A reference implementation is in `s11c_proxy_mutabile.py`.
+A reference implementation was in `s11c_proxy_mutabile.py` (outside this repository).
+
+## Resolution (unreleased, proposed v1.6.0)
+
+S1.1c is implemented in `walletguard/detectors/proxy_7702.py` and called from
+`_check_requested_delegate` (`walletguard/detectors/eip7702.py`) only after the
+delegate's codehash has matched the allowlist. It is **more conservative** than
+the proposal above: missing or malformed proxy metadata now gives **BLOCK**,
+not WARN, because a recognised upgradeable proxy is mutable by construction
+until shown otherwise.
+
+| Delegate | Condition | Verdict |
+|---|---|---|
+| no `DELEGATECALL` (direct delegate) | — | unchanged (no S1.1c signal) |
+| EIP-1967 / beacon / transparent proxy | proxy metadata missing or malformed | BLOCK |
+| same | any upgrade authority ≠ zero, or none declared | BLOCK |
+| same | implementation not allowlisted, codehash mismatch or code missing | BLOCK |
+| same | implementation itself upgradeable (UUPS / beacon) | BLOCK |
+| same | all upgrade authorities = zero **and** implementation verified | **WARN** (never ALLOW) |
+| EIP-1167 minimal proxy (pointer in bytecode) | implementation verified | no signal |
+| other code with `DELEGATECALL` | pattern not recognised | WARN |
+
+Tests: `tests/test_v16_s11c_proxy.py` (29 tests) on runtime bytecode compiled
+from OpenZeppelin Contracts 5.1.0 (`tests/fixtures/proxy_runtime.json`), including
+the case of this finding: same stub codehash, benign or malicious implementation
+→ both BLOCK. Removing the S1.1c call makes 20 of those tests fail.
+
+Remaining limits: proxy facts (implementation, admin, beacon owner) are supplied
+by the request builder, so a builder that lies about "admin = 0" can at most get
+WARN; the v1.5 RPC guard does not yet fetch those facts, so it rejects recognised
+proxies (fail-closed); detection is static and does not cover proxies that
+change logic without `DELEGATECALL`.
 
 ## Framing
 

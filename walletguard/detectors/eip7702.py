@@ -50,6 +50,11 @@ Dati della richiesta (sintetica, gia' decodificata):
     }
   }
 
+v1.6 (S1.1c, F4) - se il codehash coincide, il bytecode del delegato viene
+classificato (proxy_7702.py): un proxy con puntatore modificabile non
+ottiene mai ALLOW (BLOCK); upgrade rinunciato + implementazione verificata
+-> al massimo WARN; DELEGATECALL con schema non riconosciuto -> WARN.
+
 v1.4 (P0-3) - il delegato richiesto e' accettato solo se chain, indirizzo
 e codehash coincidono con una voce dell'allowlist:
   - indirizzo non in allowlist                      -> BLOCK (come v1.3)
@@ -77,6 +82,7 @@ from eth_keys import keys
 from eth_utils import keccak, to_canonical_address
 
 from ..verdict import Result, Verdict
+from . import proxy_7702
 from .eip7702_validazione import (
     SECP256K1_HALF_N,
     contesto_pulito,
@@ -153,8 +159,11 @@ def _analyze(request: dict, store) -> Result:
     # non in allowlist da' BLOCK anche se il codice corrente manca, e' in
     # formato non riconosciuto o e' una delega diversa (prima: solo WARN).
     chain_applicazione = auth["chain_id"] or ctx.get("active_chain_id")
+    ctx_grezzo = request.get("context")
+    meta_proxy = (ctx_grezzo.get("delegate_proxy")
+                  if isinstance(ctx_grezzo, dict) else None)
     _check_requested_delegate(res, store, delegate, chain_applicazione,
-                              ctx.get("delegate_code"))
+                              ctx.get("delegate_code"), meta_proxy)
 
     # --- 1 / S1.1: recupero crittografico dell'autorita' -----------------
     if not firma_presente(auth):
@@ -237,7 +246,8 @@ def _analyze(request: dict, store) -> Result:
 
 def _check_requested_delegate(res: Result, store, delegate: str,
                               chain_id: Optional[int],
-                              code: Optional[str]) -> None:
+                              code: Optional[str],
+                              meta_proxy=None) -> None:
     """Valuta il delegato RICHIESTO contro l'allowlist: chain, indirizzo e
     codehash del bytecode runtime (v1.4). Identita' del codice, non
     giudizio sul suo comportamento (che richiede simulazione)."""
@@ -268,3 +278,7 @@ def _check_requested_delegate(res: Result, store, delegate: str,
         res.add("S1.1", Verdict.BLOCK,
                 f"Bytecode del delegato ({delegate}) diverso da quello "
                 f"verificato: codehash {effettivo} invece di {atteso}.")
+        return
+    # v1.6 (S1.1c, F4): il codehash vincola lo stub, non la logica eseguita
+    # se il delegato e' un proxy. Giudica la mutabilita' del puntatore.
+    proxy_7702.valuta(res, store, delegate, chain_id, code, meta_proxy)
