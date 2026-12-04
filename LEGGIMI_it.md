@@ -709,9 +709,10 @@ dalle sole note di rilascio. La v1 non dipende da Foundry.
 
 ## v1.6 — non rilasciata, in preparazione (4 dic 2026)
 
-Base: `c0d8f1f` (codice v1.5.0, più FINDING.md e LEGACY-KEY-NOTE.md).
-`pyproject.toml` resta **1.5.0** finché la release non viene decisa: per
-questo non esistono ancora tag.
+Base: `c0d8f1f` (codice di `8ae3c56` più i soli documenti FINDING.md e
+LEGACY-KEY-NOTE.md). I commit della v1.6 invece contengono codice, test e
+script. `pyproject.toml` dichiara ancora **1.5.0** finché la release non
+viene decisa: per questo non esistono ancora tag.
 
 ### F4 — S1.1c, mutabilità del puntatore dei delegati proxy
 
@@ -733,6 +734,22 @@ superato l'allowlist. Classifica il bytecode e applica regole conservative:
 I metadati (`context.delegate_proxy`: implementazione, suo bytecode,
 autorità di upgrade) li fornisce chi costruisce la richiesta. Il casello
 v1.5 non li legge ancora: per i proxy riconosciuti respinge (fail-closed).
+
+**Che cosa verifica il codice e che cosa riceve.** WalletGuard lavora
+offline: tutto il contesto arriva dalla richiesta. Il codice verifica la
+coerenza dei dati ricevuti (keccak del bytecode del delegato e
+dell'implementazione contro l'allowlist, classe del bytecode, indirizzo
+incorporato nei proxy EIP-1167, assenza di upgrade nell'implementazione,
+autorità dichiarate a zero). Non può verificare che quei bytecode siano
+davvero on-chain a quegli indirizzi, che l'implementazione dichiarata sia
+quella nello slot o nel beacon, né i valori reali di admin e beacon owner.
+
+**Un WARN non è un blocco per l'utente del wallet.** Nell'integrazione con
+il wallet un WARN richiede la conferma dell'utente e poi l'invio procede
+(`demo_e2e/demo_7702.py`); il casello RPC invece respinge ogni WARN
+(`walletguard/rpc_guard.py`). Quindi un proxy dichiarato "congelato" con
+dati falsi, o un delegato con DELEGATECALL generico, nel wallet può essere
+firmato se l'utente conferma.
 Possibile falso positivo: delegati che usano `DELEGATECALL` verso moduli
 scelti a ogni chiamata ottengono WARN.
 

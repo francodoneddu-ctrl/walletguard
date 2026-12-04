@@ -148,9 +148,24 @@ from OpenZeppelin Contracts 5.1.0 (`tests/fixtures/proxy_runtime.json`), includi
 the case of this finding: same stub codehash, benign or malicious implementation
 → both BLOCK. Removing the S1.1c call makes 20 of those tests fail.
 
+How a `WARN` is handled depends on the integration: in a wallet hook the user
+can confirm and proceed (see `demo_e2e/demo_7702.py`); the RPC guard rejects
+every `WARN` (`walletguard/rpc_guard.py`). So `WARN` is not a block for a
+wallet user.
+
+What the code verifies and what it trusts:
+
+| Verified by the code (on the data it receives) | Supplied by the request, not verifiable offline |
+|---|---|
+| keccak of the delegate bytecode = allowlisted codehash | that this bytecode is really deployed at the delegate address |
+| bytecode class (`DELEGATECALL`, EIP-1967 slots, `implementation()` selector, EIP-1167 layout) | that the declared implementation is really the one in the proxy slot or returned by the beacon |
+| implementation allowlisted and keccak of its bytecode matches | that the implementation bytecode is really deployed at that address |
+| EIP-1167: embedded address = declared implementation | the real on-chain values of admin / beacon owner |
+| implementation has no upgrade mechanism of its own; declared upgrade authorities are all zero | |
+
 Remaining limits: proxy facts (implementation, admin, beacon owner) are supplied
 by the request builder, so a builder that lies about "admin = 0" can at most get
-WARN; the v1.5 RPC guard does not yet fetch those facts, so it rejects recognised
+WARN — which a wallet user can still confirm; the v1.5 RPC guard does not yet fetch those facts, so it rejects recognised
 proxies (fail-closed); detection is static and does not cover proxies that
 change logic without `DELEGATECALL`.
 

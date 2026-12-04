@@ -54,7 +54,9 @@ Limiti dichiarati:
     DELEGATECALL non viene riconosciuto (non e' un proxy nel senso
     EIP-1967, ma potrebbe comunque avere logica mutabile via CALL);
   - le autorita' di upgrade sono fatti forniti dal chiamante: un
-    chiamante che mente su "admin = 0" ottiene al massimo WARN, mai ALLOW;
+    chiamante che mente su "admin = 0" ottiene al massimo WARN, mai ALLOW.
+    Attenzione: nel wallet un WARN puo' essere confermato dall'utente e
+    l'invio procede; il casello RPC invece respinge ogni WARN;
   - il casello RPC (v1.5) non fornisce ancora "delegate_proxy": per
     i proxy riconosciuti il casello quindi respinge (fail-closed).
 """

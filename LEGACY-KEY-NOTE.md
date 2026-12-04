@@ -11,8 +11,9 @@
 | v1.5.0 (RPC guard) | `8ae3c56` | 249 passed, 2 skipped offline |
 | unreleased (proposed v1.6.0) | `main` after this revision | S1.1c for proxy delegates; 278 passed, 2 skipped offline, 280 passed with Foundry 1.7.1 |
 
-No release tags exist yet; they will be created only after the version in
-`pyproject.toml` matches the released code.
+"Version" means the version declared in `pyproject.toml` at that commit.
+No release tags exist yet; they will be created only after the declared
+version matches the code being tagged.
 
 ## Why this note
 
@@ -52,7 +53,7 @@ These are different things and must not be confused.
 | Item | Where | Status |
 |---|---|---|
 | Upgradeable proxy/beacon delegate: the allowlisted stub codehash does not bind the executed logic | `FINDING.md` | fixed in `main` by S1.1c (unreleased): a mutable pointer never gets `ALLOW` |
-| Re-delegation from an approved delegate to another approved delegate | `eip7702.py`, current-code check | core gives `WARN` (user can confirm). Stricter rule available only in the separate extension `estensioni/pin_policy/` (P1 → `BLOCK`) |
+| Re-delegation from an approved delegate to another approved delegate | `eip7702.py`, current-code check | core gives `WARN`: in a wallet integration the user can confirm and proceed; the RPC guard rejects it. Stricter rule available only in the separate extension `estensioni/pin_policy/` (P1 → `BLOCK`) |
 | `chain_id = 0` with an approved delegate | `eip7702.py`, S1.1b | core gives `WARN`; extension P2 gives `BLOCK` on a migrated account |
 
 **Future risk of a post-quantum migration (protocol level)**

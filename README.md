@@ -8,7 +8,8 @@ authorization **before** it is signed or broadcast and returns a verdict —
 **RPC guard**: a JSON-RPC endpoint placed between any wallet and a node that
 drops unapproved EIP-7702 delegations before they reach the network.
 
-> **Status:** research demonstrator. Released version: v1.5.0 (`8ae3c56`).
+> **Status:** research demonstrator. Version declared in `pyproject.toml`:
+> 1.5.0, whose code is commit `8ae3c56`. No release tag exists yet.
 > `main` also contains **unreleased** work (proposed v1.6.0): signal S1.1c for
 > upgradeable proxy/beacon delegates. Not a product, not a wallet, not
 > audited, and **not** a protection against quantum attacks. On `main`:
@@ -193,7 +194,9 @@ An unsigned request (no `y_parity`, `r`, `s`) is the pre-signature case.
 - The analyzer judges the **identity** of the delegate code, not its
   behaviour: an allowlisted delegate is *known*, not *safe*.
 - Unreleased S1.1c: an upgradeable proxy/beacon delegate never gets `ALLOW`;
-  frozen upgrade + verified implementation gives at most `WARN`. Proxy facts
+  frozen upgrade + verified implementation gives at most `WARN`. A `WARN` can
+  be overridden by the user in a wallet integration (confirmation required);
+  the RPC guard rejects every `WARN`. Proxy facts
   are supplied by the request builder; the RPC guard does not fetch them yet,
   so it rejects recognised proxies (fail-closed). See `FINDING.md`.
 
