@@ -13,7 +13,7 @@ drops unapproved EIP-7702 delegations before they reach the network.
 > `main` also contains **unreleased** work (proposed v1.6.0): signal S1.1c for
 > upgradeable proxy/beacon delegates. Not a product, not a wallet, not
 > audited, and **not** a protection against quantum attacks. On `main`:
-> 278 tests pass offline (280 with Foundry 1.7.1); the local Anvil demos pass
+> 284 tests pass offline (286 with Foundry 1.7.1); the local Anvil demos pass
 > 27/27 (wallet hooks) and 17/17 (RPC guard). See [Open items](#open-items)
 > for what is **not** done.
 
@@ -76,8 +76,8 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-Expected on `main`: `278 passed, 2 skipped` without Foundry (the two
-end-to-end tests are skipped), `280 passed` with Foundry ≥ 1.5.0 on the `PATH`
+Expected on `main`: `284 passed, 2 skipped` without Foundry (the two
+end-to-end tests are skipped), `286 passed` with Foundry ≥ 1.5.0 on the `PATH`
 (v1.5.0: 249 / 251).
 
 Stress test (5,000 corrupted requests per run, fixed seed, about 2.5 min):
@@ -207,7 +207,7 @@ walletguard/            analyzer, EIP-7702 detector, input validation, data,
                         rpc_guard.py (v1.5)
 demo_e2e/               local Anvil demos (wallet hooks, RPC guard) and the
                         MarkerDelegate contract
-tests/                  278 offline tests + 2 end-to-end tests (main)
+tests/                  284 offline tests + 2 end-to-end tests (main)
 stress/                 reproducible 5,000-case stress test
 estensioni/pin_policy/  separate prototype (migrated-account policy, monitor);
                         not part of the core, see its LEGGIMI.md

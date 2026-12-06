@@ -21,6 +21,10 @@ Classificazione del bytecode del delegato (solo analisi statica):
                          implementation() (beacon OpenZeppelin v5)
   - "delegatecall"       DELEGATECALL presente senza schema riconosciuto
 
+La ricerca di DELEGATECALL esclude la coda di metadati del compilatore solo
+quando e' dimostrabilmente non eseguibile (vedi parte_eseguibile): i byte
+dell'hash IPFS possono contenere 0xf4 per caso e producevano falsi WARN.
+
 Regole (conservative: un puntatore modificabile non ottiene mai ALLOW):
   proxy_aggiornabile
     - metadati del proxy assenti o malformati          -> BLOCK
@@ -114,13 +118,50 @@ def _contiene_costante(code_hex: str, costante: str) -> bool:
     return False
 
 
+# Istruzioni dopo le quali l'esecuzione non prosegue al byte successivo.
+_OP_TERMINALI = {0x00, 0x56, 0xF3, 0xFD, 0xFE, 0xFF}
+OP_JUMPDEST = 0x5B
+
+
+def parte_eseguibile(code_hex: str) -> str:
+    """Toglie la coda di metadati CBOR che solc aggiunge al bytecode
+    (lunghezza negli ultimi 2 byte), ma SOLO se e' dimostrabilmente non
+    eseguibile:
+      - la coda inizia all'inizio di un'istruzione (nessun PUSH la scavalca);
+      - l'istruzione che la precede e' terminale (STOP, JUMP, RETURN,
+        REVERT, INVALID, SELFDESTRUCT): l'esecuzione non vi entra di seguito;
+      - nella coda non c'e' alcun JUMPDEST valido: nessun salto puo'
+        raggiungerla.
+    In tutti gli altri casi restituisce il bytecode intero (comportamento
+    prudente). Serve a evitare falsi DELEGATECALL: i metadati contengono
+    l'hash IPFS del sorgente, dove il byte 0xf4 puo' comparire per caso."""
+    b = bytes.fromhex(code_hex)
+    if len(b) < 4:
+        return code_hex
+    n = int.from_bytes(b[-2:], "big") + 2
+    inizio = len(b) - n
+    if n <= 2 or inizio <= 0 or b[inizio] not in (0xA1, 0xA2, 0xA3, 0xA4):
+        return code_hex
+    i, precedente = 0, None
+    while i < inizio:
+        precedente = b[i]
+        i += 1 + (b[i] - 0x5F if 0x60 <= b[i] <= 0x7F else 0)
+    if i != inizio or precedente not in _OP_TERMINALI:
+        return code_hex
+    while i < len(b):                      # JUMPDEST validi nella coda?
+        if b[i] == OP_JUMPDEST:
+            return code_hex
+        i += 1 + (b[i] - 0x5F if 0x60 <= b[i] <= 0x7F else 0)
+    return code_hex[:inizio * 2]
+
+
 def classifica(code: str) -> Tuple[str, Optional[str]]:
     """Restituisce (classe, implementazione_incorporata_o_None)."""
     h = code[2:].lower() if code.startswith("0x") else code.lower()
     m = _RE_EIP1167.match(h)
     if m:
         return "minimal_proxy", "0x" + m.group(1)
-    ops = _opcode(h)
+    ops = _opcode(parte_eseguibile(h))
     delegatecall = any(op == OP_DELEGATECALL for op, _ in ops)
     if not delegatecall:
         return "diretto", None

@@ -9,7 +9,7 @@
 |---|---|---|
 | v1.4.0 | `ca8c962` (code), `b795fb7` (+ `verify.py` and CI) | 204 passed, 1 skipped offline |
 | v1.5.0 (RPC guard) | `8ae3c56` | 249 passed, 2 skipped offline |
-| unreleased (proposed v1.6.0) | `main` after this revision | S1.1c for proxy delegates; 278 passed, 2 skipped offline, 280 passed with Foundry 1.7.1 |
+| unreleased (proposed v1.6.0) | `main` after this revision | S1.1c for proxy delegates; 284 passed, 2 skipped offline, 286 passed with Foundry 1.7.1 |
 
 "Version" means the version declared in `pyproject.toml` at that commit.
 No release tags exist yet; they will be created only after the declared

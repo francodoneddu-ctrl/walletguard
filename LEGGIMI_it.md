@@ -785,9 +785,9 @@ circa 2,5 minuti). Esito eseguito il 4 dic 2026 (`stress/risultato_stress.json`)
 
 ### Verifiche eseguite (Linux, Python 3.13.18)
 
-- `python -m pytest -q`: **278 passed, 2 skipped** (senza Foundry).
-- Con Foundry 1.7.1: `pytest` **280 passed**; `verify.py --require-e2e`
-  **PASS** (278 test + demo 27/27 + casello 17/17).
+- `python -m pytest -q`: **284 passed, 2 skipped** (senza Foundry).
+- Con Foundry 1.7.1: `pytest` **286 passed**; `verify.py --require-e2e`
+  **PASS** (284 test + demo 27/27 + casello 17/17).
 - `python -m pytest -q estensioni/pin_policy`: **7 passed**.
 - Non ancora eseguito sul Mac.
 
