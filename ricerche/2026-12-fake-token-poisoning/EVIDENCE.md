@@ -27,11 +27,24 @@ Not EIP-7702: the operators checked are plain EOAs with no delegation. This is c
 
 All six share near-identical runtime bytecode (1,986–1,998 hex chars, same prefix).
 
-## Still to verify
+## Status on Etherscan (checked 7 Dec 2026)
 
-- Labels of the six token contracts on Etherscan.
-- Sample poisoning transactions (victim, real counterparty, look-alike) for the report.
+- The six tokens are already flagged: five as "Phish / Hack" (fake token), the fake USDC as "Suspicious" (impersonating a well-known cryptocurrency).
+- Not labeled: the dispatcher `0x0c1dc820851db6cc178c46766e6f942753c56382`, its owner `0x6a20d065c26BfEf7a33892cfA6a633812453c13c` and the four operators.
+
+## Operators and sample transactions
+
+Operators seen calling the dispatcher (plain EOAs, no EIP-7702 delegation on the one checked):
+`0x63f77fAa5EeFCA6Aa443ffbfE1FDE2A124DB6D56`, `0x322c2cD23d41e22DD53F557E083c35Fdc71DD148`, `0xd6705DB6d7dD40760c66E4b465D628B0B2A85d25`, `0x9Ec1Ffb355782E9B47e2779C5ea77A40116407c8`.
+
+Sample calls (block 26,547,452, 3 Dec 2026 05:14:59 UTC), all shown by explorers as "Transfer":
+- `0x4e36316cf71910d95206f6de405e3ff14df3ce1704e30540e83f045e111bd3d0`
+- `0xd540e71f17475e7516c0485f34dc06ff8bef680bdc8c784ffe84d1537c2b930c`
+- `0x79b38772e8362ae8cbd944d385de2e41124bfee1361264f7e87493d3588b2d3b`
+- `0xb51c61fccdcb8df2af246e21e6ad5e98a5279b79c0e59186e784ee134c259566`
+
+Last activity seen on the dispatcher: 3 Dec 2026, 05:14 UTC.
 
 ## Requested action
 
-Label the dispatcher, its owner and the six homoglyph tokens as address-poisoning / fake tokens.
+Label the dispatcher, its owner and the four operators as address-poisoning infrastructure. The fake tokens are already flagged.
