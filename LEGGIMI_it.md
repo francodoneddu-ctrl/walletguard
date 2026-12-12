@@ -843,6 +843,13 @@ giudizio passa a S1.2 (prima era sempre WARN).
    diventare owner). Nella stessa transazione → WARN, perché
    l'autorizzazione firmata è al portatore.
 
+**Lavori precedenti.** Entrambi i rischi sono già documentati: pagina
+EIP-7702 di ethereum.org (front-running dell'inizializzazione; lo storage
+non viene cancellato cambiando delega), ERC-7779 (gestione dello storage
+nelle ri-deleghe) e l'analisi DelegProof (IACR ePrint 2026/2060). Il
+contributo di S1.3 è il **verdetto prima della firma** su
+un'autorizzazione concreta, più la prova on-chain riproducibile.
+
 Rinnovo della stessa delega già attiva: nessun segnale (stesso codice,
 stesso storage).
 

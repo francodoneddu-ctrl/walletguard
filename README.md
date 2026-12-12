@@ -202,6 +202,14 @@ Anything else stays below `ALLOW` even when today's target is benign.
    the owner → `BLOCK`. In the same transaction → `WARN`, because a signed
    authorization is a bearer token.
 
+Prior art: both risks are documented — the ethereum.org EIP-7702 page
+(initialization front-running; storage is not cleared on re-delegation),
+[ERC-7779](https://ercs.ethereum.org/ERCS/erc-7779) (storage management
+across re-delegation) and the DelegProof analysis
+([IACR ePrint 2026/2060](https://eprint.iacr.org/2026/2060)). What S1.3 adds
+is a **pre-signature verdict** that enforces them on a concrete
+authorization, plus a reproducible on-chain demo.
+
 Renewing the delegation already in place gives no S1.3 signal (same code,
 same storage). New optional context fields, read by whoever builds the
 request: `delegate_targets`, `account_storage_root`, `account_storage`,
