@@ -63,7 +63,8 @@ from eth_utils import keccak, to_checksum_address
 from .analyzer import analyze
 from .data_store import DataStore
 from .detectors.eip7702 import _recover_authority
-from .detectors.eip7702_validazione import SECP256K1_HALF_N
+from .detectors.eip7702_validazione import _RE_BYTECODE, SECP256K1_HALF_N
+from .detectors.storage_7702 import requisiti as requisiti_storage
 from .verdict import Result, Verdict
 
 SET_CODE_TX_TYPE = 0x04
@@ -143,6 +144,7 @@ def decodifica_set_code_tx(raw: bytes) -> dict:
     sender = keys.Signature(vrs=(y, r, s)).recover_public_key_from_msg_hash(h)
     return {"chain_id": chain_id, "nonce": _int(corpo[1]),
             "to": to_checksum_address(dest),
+            "data": "0x" + (corpo[7].hex() if isinstance(corpo[7], bytes) else ""),
             "sender": sender.to_checksum_address(),
             "authorizations": tuple_}
 
@@ -264,6 +266,22 @@ class RpcGuard:
             code = {"delegation": to_checksum_address(prec["delegate"])}
         ctx["authority_current_nonce"] = nonce
         ctx["authority_current_code"] = code
+        # v1.7 (S1.3): se il codice del delegato legge lo storage o ha un
+        # inizializzatore, servono lo storage root dell'AUTORITA' e i valori
+        # degli slot costanti che il nuovo codice leggera' (eth_getProof).
+        dc = ctx["delegate_code"]
+        if _RE_BYTECODE.match(dc):
+            legge, slot, init = requisiti_storage(dc)
+            if legge or init:
+                prova = self.upstream("eth_getProof", [
+                    authority, ["0x%064x" % x for x in sorted(slot)], "latest"])
+                ctx["account_storage_root"] = prova["storageHash"]
+                ctx["account_storage"] = {
+                    p["key"]: p["value"] for p in prova.get("storageProof", [])}
+        # Chiamata all'account stesso nella stessa transazione (es. initialize).
+        if tx.get("to", "").lower() == authority.lower() and \
+                len(tx.get("data", "0x")) > 2:
+            ctx["init_call"] = {"data": tx["data"], "same_tx": True}
         return ctx
 
     # -- singola richiesta JSON-RPC ---------------------------------------

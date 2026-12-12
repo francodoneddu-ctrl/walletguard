@@ -9,13 +9,13 @@ authorization **before** it is signed or broadcast and returns a verdict —
 drops unapproved EIP-7702 delegations before they reach the network.
 
 > **Status:** research demonstrator. Version declared in `pyproject.toml`:
-> 1.5.0, whose code is commit `8ae3c56`. No release tag exists yet.
-> `main` also contains **unreleased** work (proposed v1.6.0): signal S1.1c for
-> upgradeable proxy/beacon delegates. Not a product, not a wallet, not
-> audited, and **not** a protection against quantum attacks. On `main`:
-> 284 tests pass offline (286 with Foundry 1.7.1); the local Anvil demos pass
-> 27/27 (wallet hooks) and 17/17 (RPC guard). See [Open items](#open-items)
-> for what is **not** done.
+> **1.7.0** (S1.1c proxy/beacon pointer, S1.2 static ALLOW gate, S1.3
+> account-control checks). No release tag exists yet. Not a product, not a
+> wallet, not audited, and **not** a protection against quantum attacks. On
+> `main`: 318 tests pass offline (321 with Foundry 1.7.1); the local Anvil
+> demos pass 27/27 (wallet hooks), 17/17 (RPC guard) and 4/4 (leftover
+> storage / initialize, v1.7). See [Open items](#open-items) for what is
+> **not** done.
 
 ## Why
 
@@ -36,7 +36,10 @@ the answer must never be `ALLOW`.
 | Requested delegate is in the allowlist **for this chain** | `BLOCK` |
 | `keccak256` of the delegate's **runtime bytecode** matches the allowlisted codehash | `BLOCK` |
 | *(unreleased S1.1c)* Delegate is an upgradeable proxy/beacon: pointer mutable, implementation not verified, or proxy facts missing | `BLOCK` (frozen + verified: at most `WARN`) |
-| Missing context (nonce, code, bytecode, chain) | `WARN` — never `ALLOW` |
+| *(v1.7 S1.2)* Delegate runtime has `DELEGATECALL` / `CALLCODE` to a target that is not a constant in the bytecode, or a constant target that does not pass the same check | `WARN` (dynamic) / `BLOCK` (unverified constant) |
+| *(v1.7 S1.3)* Account storage left by a previous delegation: foreign owner or EIP-1967 slot already set; any non-empty storage with a different delegate | `BLOCK` / `WARN` |
+| *(v1.7 S1.3)* Delegate with an initializer on an uninitialized account, without `initialize` in the same transaction | `BLOCK` (same tx: `WARN`) |
+| Missing context (nonce, code, bytecode, chain, storage root) | `WARN` — never `ALLOW` |
 | Any internal error, unreadable allowlist, malformed request | `BLOCK` (fail-closed) |
 
 The final verdict is the most severe signal.
@@ -162,6 +165,70 @@ Limits: it blocks **before broadcast, not before signing** (the signature is
 made inside the wallet); it trusts the node it forwards to; only EIP-7702
 transactions are analyzed; tested with `cast`, not yet with MetaMask or Rabby.
 
+## v1.7 — who controls the account after signing?
+
+![WalletGuard v1.7](docs/walletguard_v17_en.png)
+
+*(Italian version: [docs/walletguard_v17_it.png](docs/walletguard_v17_it.png).)*
+
+S1.1c asks whether the code pointer can change. v1.7 asks a wider question:
+**after this signature, who other than the owner can move the funds?**
+
+**S1.2 — static ALLOW gate.** Suggested publicly by Carlos (Zealynx) on
+Ethereum Magicians ([t/30651](https://ethereum-magicians.org/t/30651)).
+Under EIP-7702 the delegate runs in the account's context: an EIP-1967
+proxy reads its implementation from the *account's* storage, a beacon moves
+upgrade authority to another contract, and a `DELEGATECALL` can take its
+target from calldata or a registry, which no slot check sees. Rule, bytecode
+only, no self-declared metadata: `ALLOW` only if the runtime has no
+`DELEGATECALL` / `CALLCODE`, or every target is a constant in the bytecode
+that passes the same check (allowlist + codehash, recursively, depth 3).
+Anything else stays below `ALLOW` even when today's target is benign.
+`CALLCODE` was not checked before; constant targets (including
+`immutable`) are now accepted beyond the exact EIP-1167 pattern.
+
+**S1.3 — leftover storage and front-runnable initialize (new).**
+
+1. *Leftover storage.* Changing or revoking a delegation does **not** clear
+   the account's storage. A clean, immutable, verified delegate still reads
+   the owner, modules or EIP-1967 slots that earlier delegates wrote.
+   WalletGuard checks the account's storage root (`eth_getProof`): empty
+   trie → no leftovers; non-empty storage with a different delegate → never
+   `ALLOW`, and `BLOCK` if a slot the new code reads holds a foreign
+   address or an EIP-1967 slot is already set.
+2. *Front-runnable initialize.* A delegate with an initializer on an
+   uninitialized account: if `initialize` does not travel in the same
+   transaction as the authorization, anyone can call it first and become
+   the owner → `BLOCK`. In the same transaction → `WARN`, because a signed
+   authorization is a bearer token.
+
+Renewing the delegation already in place gives no S1.3 signal (same code,
+same storage). New optional context fields, read by whoever builds the
+request: `delegate_targets`, `account_storage_root`, `account_storage`,
+`init_call`. The RPC guard reads the storage root and slots from the node
+by itself when the delegate code reads storage, and derives `init_call`
+from a 0x04 transaction sent to the account itself.
+
+**On-chain demo** (`demo_e2e/demo_residuo.py`, local Anvil, Prague, test
+funds): a clean wallet (`CleanWallet`, allowlisted, no `DELEGATECALL`)
+after a revoked malicious delegation, and on a fresh account without atomic
+initialize. Without S1.3 the balance goes 10 → 0 ETH in both cases; with
+WalletGuard v1.7 the authorization is blocked before broadcast and the
+balance stays 10 ETH. Result: `TUTTO OK (4/4)`.
+
+Verdict changes (intentional): a delegate that reads storage without a
+storage root in the context goes from `ALLOW` to `WARN`; `CALLCODE` to a
+dynamic target from `ALLOW` to `WARN`; a constant `DELEGATECALL` target
+that is verified from `WARN` to `ALLOW`, and one that is not verified from
+`WARN` to `BLOCK`.
+
+Limits: the static analysis follows straight-line code only, so a target or
+slot passed through an internal function is treated as unknown (extra
+`WARN` possible, never `ALLOW`); computed slots (mappings, namespaced
+storage with offsets) are covered only by the generic non-empty-storage
+`WARN`; initializers are recognised from a list of known signatures, and a
+protected `initialize` still gets `BLOCK` if it is not atomic.
+
 ## Request format
 
 ```json
@@ -188,7 +255,8 @@ An unsigned request (no `y_parity`, `r`, `s`) is the pre-signature case.
 - RPC guard tested with `cast` only; MetaMask / Rabby on a custom RPC not
   yet tried.
 - Revocation (delegation to the zero address) is treated as an unlisted
-  delegate (`BLOCK`).
+  delegate (`BLOCK`). Note (v1.7): revocation clears the code, not the
+  storage — see S1.3.
 - Other request types (ERC-20 approvals, Permit/Permit2, `eth_sign`, EIP-712,
   dApp origin) are **stubs** that always return `WARN`.
 - The analyzer judges the **identity** of the delegate code, not its
@@ -207,7 +275,8 @@ walletguard/            analyzer, EIP-7702 detector, input validation, data,
                         rpc_guard.py (v1.5)
 demo_e2e/               local Anvil demos (wallet hooks, RPC guard) and the
                         MarkerDelegate contract
-tests/                  284 offline tests + 2 end-to-end tests (main)
+tests/                  318 offline tests + 3 end-to-end tests (main)
+docs/                   v1.7 graphics (English and Italian)
 stress/                 reproducible 5,000-case stress test
 estensioni/pin_policy/  separate prototype (migrated-account policy, monitor);
                         not part of the core, see its LEGGIMI.md

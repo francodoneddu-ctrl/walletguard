@@ -68,3 +68,18 @@ def test_demo_casello_rpc_anvil_prague():
     assert esito["chain"] == {"id": 31337, "hardfork": "prague",
                               "host": "127.0.0.1", "fork": None}
     assert all(v["ok"] for v in esito["verifiche"])
+
+
+RESIDUO = ROOT / "demo_e2e" / "demo_residuo.py"
+
+
+@pytest.mark.skipif(not DISPONIBILE,
+                    reason="Foundry >= 1.5.0 (anvil, cast) non disponibile: "
+                           "parte EVM non verificata")
+def test_demo_residuo_s13_anvil_prague():
+    """v1.7 (S1.3): delegato pulito ma storage residuo / initialize rubato.
+    Senza S1.3 il saldo va a zero, con S1.3 resta intatto (4/4)."""
+    proc = subprocess.run([sys.executable, str(RESIDUO)], capture_output=True,
+                          text=True, timeout=300, cwd=ROOT)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "TUTTO OK (4/4)" in proc.stdout

@@ -233,6 +233,14 @@ def valuta(res: Result, store, delegate: str, chain_id: int,
         return
 
     if classe == "delegatecall":
+        # v1.7: se ogni DELEGATECALL ha un bersaglio costante nel bytecode,
+        # il giudizio passa a S1.2 (allowlist + codehash + ricorsione sul
+        # bersaglio). Resta WARN qui solo il bersaglio non dimostrabile.
+        from . import evm_static  # import locale: evm_static importa questo modulo
+        siti = [x for x in evm_static.analizza(delegate_code).siti
+                if x.op == OP_DELEGATECALL]
+        if siti and all(x.bersaglio is not None for x in siti):
+            return
         res.add(CODICE, Verdict.WARN,
                 f"Delegato {delegate}: contiene DELEGATECALL con schema non "
                 "riconosciuto; l'immutabilita' del bersaglio non e' "

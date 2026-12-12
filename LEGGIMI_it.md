@@ -797,3 +797,121 @@ circa 2,5 minuti). Esito eseguito il 4 dic 2026 (`stress/risultato_stress.json`)
 `walletguard/detectors/proxy_7702.py` e la chiamata a `proxy_7702.valuta`
 in `eip7702.py`.
 
+## v1.7.0 — S1.2 e S1.3: chi controlla l'account dopo la firma (12 dic 2026)
+
+![WalletGuard v1.7](docs/walletguard_v17_it.png)
+
+*(Versione inglese: `docs/walletguard_v17_en.png`.)*
+
+Domanda a cui risponde la v1.7: **«dopo questa firma, chi oltre al
+proprietario può controllare il wallet?»**. S1.1c giudica se il puntatore
+del codice può cambiare; la v1.7 aggiunge due controlli che riguardano il
+**controllo** del wallet, non solo il codice.
+
+### S1.2 — gate statico dell'ALLOW (`detectors/allow_gate_7702.py`)
+
+Suggerita pubblicamente da Carlos (Zealynx) nel filo Ethereum Magicians
+t/30651 (11 dic 2026). Regola, solo sul bytecode e senza metadati dichiarati
+dal chiamante: ALLOW solo se nel runtime non ci sono DELEGATECALL né
+CALLCODE, oppure se ogni bersaglio è una costante nel bytecode che supera
+lo stesso controllo (allowlist + codehash + ricorsione, profondità 3).
+
+| Caso | Verdetto |
+|---|---|
+| bersaglio non costante (storage, calldata, registry) | WARN |
+| bersaglio costante senza bytecode nel contesto | WARN |
+| bersaglio costante non in allowlist / codehash diverso | BLOCK |
+| bersaglio costante verificato, anche lui pulito | nessun segnale |
+
+Novità rispetto a S1.1c: copre **CALLCODE** (prima ignorato) e qualunque
+bersaglio costante (anche `immutable`), non solo lo schema EIP-1167.
+Unico ritocco a S1.1c: per un DELEGATECALL con bersagli tutti costanti il
+giudizio passa a S1.2 (prima era sempre WARN).
+
+### S1.3 — storage residuo e inizializzazione (`detectors/storage_7702.py`, novità nostra)
+
+1. **Storage residuo.** Con la 7702 cambiare delegato non cancella lo
+   storage dell'account: il nuovo codice eredita owner, moduli e slot
+   EIP-1967 scritti dai delegati precedenti. WalletGuard usa lo storage
+   root dell'account (`eth_getProof`): trie vuoto → nessun residuo;
+   storage non vuoto con delega diversa → mai ALLOW, e BLOCK se uno slot
+   letto dal nuovo codice contiene un indirizzo estraneo o uno slot
+   EIP-1967 è già scritto.
+2. **Inizializzazione non atomica.** Delegato con `initialize` su account
+   vergine: se l'inizializzazione non viaggia nella stessa transazione
+   dell'autorizzazione → BLOCK (chiunque può chiamarla per primo e
+   diventare owner). Nella stessa transazione → WARN, perché
+   l'autorizzazione firmata è al portatore.
+
+Rinnovo della stessa delega già attiva: nessun segnale (stesso codice,
+stesso storage).
+
+### Contesto nuovo (facoltativo, letto da chi costruisce la richiesta)
+
+```
+"delegate_targets":     {"0x<bersaglio>": "0x<bytecode>"}   (eth_getCode)
+"account_storage_root": "0x<storageHash dell'EOA>"          (eth_getProof)
+"account_storage":      {"0x<slot>": "0x<valore>"}          (eth_getProof)
+"init_call":            {"data": "0x..", "same_tx": true}
+```
+
+Il casello RPC (v1.5) e la demo leggono da soli root e slot dal nodo
+quando il codice del delegato legge lo storage, e ricavano `init_call`
+da una transazione 0x04 diretta all'account stesso.
+
+### Cambi di verdetto (intenzionali)
+
+- delegato che legge lo storage senza storage root nel contesto: da ALLOW
+  a **WARN** (contesto insufficiente). Per questo nel test di
+  MarkerDelegate (`test_v14_allowlist_codehash.py`) il contesto ora
+  contiene lo storage root di un account vergine;
+- delegato con CALLCODE a bersaglio dinamico: da ALLOW a **WARN**;
+- delegato con DELEGATECALL a bersaglio costante verificato: da WARN ad
+  **ALLOW**; a bersaglio costante non verificato (anche 0x0): da WARN a
+  **BLOCK**. Per questo in `tests/test_v16_s11c_proxy.py` il test del
+  DELEGATECALL generico ora usa un bersaglio letto dalla calldata (stesso
+  scopo, WARN), e il contesto contiene lo storage root di un account
+  vergine.
+
+### Limiti dichiarati
+
+- Analisi statica a tratti lineari: un bersaglio o uno slot che passa
+  attraverso una funzione interna (salto) risulta ignoto → verdetto
+  prudente (falso positivo possibile, mai ALLOW per un bersaglio ignoto).
+- Gli slot calcolati (mapping, namespace con offset) non vengono letti uno
+  per uno: con storage non vuoto li copre solo il WARN generale.
+- Gli inizializzatori sono riconosciuti da un elenco di firme note; un
+  `initialize` protetto da `msg.sender == address(this)` dà comunque
+  BLOCK se non è atomico (falso positivo prudente).
+
+### File
+
+- nuovi: `walletguard/detectors/evm_static.py`, `allow_gate_7702.py`,
+  `storage_7702.py`, `tests/test_v17_s12_s13.py` (34 test),
+  `demo_e2e/demo_residuo.py`, `ResiduoDemo.sol`, `artifacts_residuo.json`,
+  `AVVIA_DEMO_RESIDUO.command`, `LEGGIMI_demo_residuo.md`,
+  `docs/walletguard_v17_en.png`, `docs/walletguard_v17_it.png`
+- modificati: `detectors/eip7702.py` (aggancio di S1.2 e S1.3),
+  `detectors/proxy_7702.py` (ritocco sopra), `rpc_guard.py` (lettura
+  storage e `init_call`), `demo_e2e/demo_7702.py` (lettura storage),
+  `tests/test_v14_allowlist_codehash.py` e `tests/test_v16_s11c_proxy.py`
+  (storage root nel contesto), `tests/test_e2e_anvil.py` (demo S1.3),
+  versione **1.7.0** in `pyproject.toml` e `walletguard/__init__.py`
+
+### Verifiche eseguite
+
+Suite completa sul repository: **318 test passati offline, 321 con
+Foundry 1.7.1** (comprese le tre prove end-to-end su Anvil Prague).
+Stress test da 5.000 casi: PASS, risultato invariato.
+
+### Prova on-chain di S1.3 (`demo_e2e/demo_residuo.py`)
+
+Doppio clic su `demo_e2e/AVVIA_DEMO_RESIDUO.command`. Delegato pulito e
+verificato, due attacchi reali su Anvil: storage residuo dopo una revoca
+e initialize rubato. Senza S1.3 il saldo va da 10 a 0 ETH, con S1.3 resta
+10 ETH (TUTTO OK 4/4). Dettagli in `demo_e2e/LEGGIMI_demo_residuo.md`.
+
+### Come tornare alla v1.6
+
+Ripristinare i file dal commit precedente su GitHub (`fcbf231`) e
+cancellare i file nuovi elencati sopra.

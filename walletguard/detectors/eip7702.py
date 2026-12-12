@@ -55,6 +55,14 @@ classificato (proxy_7702.py): un proxy con puntatore modificabile non
 ottiene mai ALLOW (BLOCK); upgrade rinunciato + implementazione verificata
 -> al massimo WARN; DELEGATECALL con schema non riconosciuto -> WARN.
 
+v1.7 (S1.2, S1.3) - due controlli in piu':
+  - S1.2 (allow_gate_7702.py): ALLOW solo se il runtime non ha DELEGATECALL
+    ne' CALLCODE, o se ogni bersaglio e' una costante nel bytecode che supera
+    lo stesso controllo; altrimenti al massimo WARN (o BLOCK se il bersaglio
+    costante non e' verificato);
+  - S1.3 (storage_7702.py): storage residuo dell'account lasciato da deleghe
+    precedenti e inizializzazione non atomica (initialize rubabile).
+
 v1.4 (P0-3) - il delegato richiesto e' accettato solo se chain, indirizzo
 e codehash coincidono con una voce dell'allowlist:
   - indirizzo non in allowlist                      -> BLOCK (come v1.3)
@@ -82,7 +90,7 @@ from eth_keys import keys
 from eth_utils import keccak, to_canonical_address
 
 from ..verdict import Result, Verdict
-from . import proxy_7702
+from . import allow_gate_7702, proxy_7702, storage_7702
 from .eip7702_validazione import (
     SECP256K1_HALF_N,
     contesto_pulito,
@@ -163,7 +171,8 @@ def _analyze(request: dict, store) -> Result:
     meta_proxy = (ctx_grezzo.get("delegate_proxy")
                   if isinstance(ctx_grezzo, dict) else None)
     _check_requested_delegate(res, store, delegate, chain_applicazione,
-                              ctx.get("delegate_code"), meta_proxy)
+                              ctx.get("delegate_code"), meta_proxy,
+                              ctx_grezzo)
 
     # --- 1 / S1.1: recupero crittografico dell'autorita' -----------------
     if not firma_presente(auth):
@@ -241,13 +250,16 @@ def _analyze(request: dict, store) -> Result:
             res.add("S1.1", Verdict.BLOCK,
                     f"Delega corrente ({current}) sconosciuta o non approvata.")
 
+    # --- v1.7 S1.3: storage residuo e inizializzazione non atomica ------
+    storage_7702.valuta(res, ctx_grezzo, ctx, delegate, intended)
+
     return res
 
 
 def _check_requested_delegate(res: Result, store, delegate: str,
                               chain_id: Optional[int],
                               code: Optional[str],
-                              meta_proxy=None) -> None:
+                              meta_proxy=None, ctx_grezzo=None) -> None:
     """Valuta il delegato RICHIESTO contro l'allowlist: chain, indirizzo e
     codehash del bytecode runtime (v1.4). Identita' del codice, non
     giudizio sul suo comportamento (che richiede simulazione)."""
@@ -282,3 +294,6 @@ def _check_requested_delegate(res: Result, store, delegate: str,
     # v1.6 (S1.1c, F4): il codehash vincola lo stub, non la logica eseguita
     # se il delegato e' un proxy. Giudica la mutabilita' del puntatore.
     proxy_7702.valuta(res, store, delegate, chain_id, code, meta_proxy)
+    # v1.7 (S1.2): ALLOW solo con bersagli di DELEGATECALL/CALLCODE costanti
+    # e verificati (bytecode, nessun metadato auto-dichiarato).
+    allow_gate_7702.valuta(res, store, delegate, chain_id, code, ctx_grezzo)

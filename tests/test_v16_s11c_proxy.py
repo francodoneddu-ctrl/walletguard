@@ -55,7 +55,10 @@ def _req(delegate_code: str, meta=None) -> dict:
     d = _auth_digest(CHAIN, DELEGATO, 3)
     sig = CHIAVE.sign_msg_hash(d)
     ctx = {"active_chain_id": CHAIN, "authority_current_nonce": 3,
-           "authority_current_code": "empty", "delegate_code": delegate_code}
+           "authority_current_code": "empty", "delegate_code": delegate_code,
+           # v1.7 (S1.3): le implementazioni leggono lo storage dell'account;
+           # qui l'account e' vergine (storage root del trie vuoto).
+           "account_storage_root": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421"}
     if meta is not None:
         ctx["delegate_proxy"] = meta
     return {"type": "eip7702_authorization", "intended_eoa": EOA,
@@ -207,8 +210,11 @@ def test_nessuna_combinazione_di_proxy_aggiornabile_produce_allow():
 # --- DELEGATECALL con schema non riconosciuto ----------------------------
 
 def test_delegatecall_generico_warn():
-    # PUSH0 x5, CALLDATALOAD-free: GAS + DELEGATECALL + STOP (sintetico)
-    codice = "0x5f5f5f5f5f5f5af400"
+    # PUSH0 x5, PUSH0 CALLDATALOAD (bersaglio dalla calldata), GAS,
+    # DELEGATECALL, STOP (sintetico). v1.7: con un bersaglio COSTANTE il
+    # giudizio passa a S1.2 (vedi test_v17_s12_s13.py), quindi qui il
+    # bersaglio e' dinamico per conservare lo scopo del test.
+    codice = "0x5f5f5f5f5f5f355af400"
     assert classifica(codice)[0] == "delegatecall"
     verdetto, s11c = _esito(codice)
     assert verdetto == Verdict.WARN and s11c[0]["verdict"] == "WARN"

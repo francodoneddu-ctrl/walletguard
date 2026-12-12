@@ -60,7 +60,10 @@ def _firma(chain_id: int, delegate: str, nonce: int = 7) -> dict:
 
 def _req(auth: dict, active: int | None = MARKER_CHAIN,
          code: str | None = MARKER_RUNTIME) -> dict:
-    ctx = {"authority_current_nonce": 7, "authority_current_code": "empty"}
+    ctx = {"authority_current_nonce": 7, "authority_current_code": "empty",
+           # v1.7 (S1.3): MarkerDelegate legge lo storage dell'account (slot 0),
+           # quindi serve lo storage root dell'autorita'; qui: account vergine.
+           "account_storage_root": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421"}
     if active is not None:
         ctx["active_chain_id"] = active
     if code is not None:

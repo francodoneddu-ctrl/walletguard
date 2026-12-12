@@ -195,7 +195,7 @@ def contesto(url: str, eoa: str, delegate: str | None = None) -> dict:
         cur = {"delegation": to_checksum_address("0x" + code[8:])}
     else:
         cur = "other"
-    return {
+    ctx = {
         "active_chain_id": int(_rpc(url, "eth_chainId"), 16),
         "authority_current_nonce": int(
             _rpc(url, "eth_getTransactionCount", eoa, "latest"), 16),
@@ -203,6 +203,18 @@ def contesto(url: str, eoa: str, delegate: str | None = None) -> dict:
         **({"delegate_code": _rpc(url, "eth_getCode", delegate, "latest").lower()}
            if delegate else {}),
     }
+    # v1.7 (S1.3): storage root dell'EOA e valori degli slot che il delegato
+    # leggera' (eth_getProof), se il suo codice legge lo storage.
+    if delegate:
+        from walletguard.detectors.storage_7702 import requisiti
+        legge, slot, init = requisiti(ctx["delegate_code"])
+        if legge or init:
+            prova = _rpc(url, "eth_getProof", eoa,
+                         ["0x%064x" % x for x in sorted(slot)], "latest")
+            ctx["account_storage_root"] = prova["storageHash"]
+            ctx["account_storage"] = {p["key"]: p["value"]
+                                      for p in prova.get("storageProof", [])}
+    return ctx
 
 
 def richiesta_non_firmata(eoa: str, delegate: str, nonce: int,

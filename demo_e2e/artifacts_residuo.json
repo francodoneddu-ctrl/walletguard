@@ -1,0 +1,88 @@
+{
+  "solc": "0.8.30+commit.73712a01.Emscripten.clang",
+  "evmVersion": "prague",
+  "CleanWallet": {
+    "abi": [
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "to",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "value",
+            "type": "uint256"
+          }
+        ],
+        "name": "execute",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "o",
+            "type": "address"
+          }
+        ],
+        "name": "initialize",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "owner",
+        "outputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "stateMutability": "payable",
+        "type": "receive"
+      }
+    ],
+    "bytecode": "0x6080604052348015600e575f5ffd5b5061027a8061001c5f395ff3fe608060405260043610610036575f3560e01c80633b89bb86146100415780638da5cb5b14610062578063c4d66de81461009c575f5ffd5b3661003d57005b5f5ffd5b34801561004c575f5ffd5b5061006061005b366004610232565b6100bb565b005b34801561006d575f5ffd5b505f54610080906001600160a01b031681565b6040516001600160a01b03909116815260200160405180910390f35b3480156100a7575f5ffd5b506100606100b636600461025a565b6101a9565b5f546001600160a01b03163314806100d257503330145b6101155760405162461bcd60e51b815260206004820152600f60248201526e6e6f6e206175746f72697a7a61746f60881b60448201526064015b60405180910390fd5b5f826001600160a01b0316826040515f6040518083038185875af1925050503d805f811461015e576040519150601f19603f3d011682016040523d82523d5f602084013e610163565b606091505b50509050806101a45760405162461bcd60e51b815260206004820152600d60248201526c696e76696f2066616c6c69746f60981b604482015260640161010c565b505050565b5f546001600160a01b0316156101f65760405162461bcd60e51b81526020600482015260126024820152716769612720696e697a69616c697a7a61746f60701b604482015260640161010c565b5f80546001600160a01b0319166001600160a01b0392909216919091179055565b80356001600160a01b038116811461022d575f5ffd5b919050565b5f5f60408385031215610243575f5ffd5b61024c83610217565b946020939093013593505050565b5f6020828403121561026a575f5ffd5b61027382610217565b939250505056"
+  },
+  "LegacyDelegate": {
+    "abi": [
+      {
+        "inputs": [],
+        "name": "owner",
+        "outputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "o",
+            "type": "address"
+          }
+        ],
+        "name": "setOwner",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      }
+    ],
+    "bytecode": "0x6080604052348015600e575f5ffd5b5060ba80601a5f395ff3fe6080604052348015600e575f5ffd5b50600436106030575f3560e01c806313af40351460345780638da5cb5b146062575b5f5ffd5b6060603f366004608f565b5f80546001600160a01b0319166001600160a01b0392909216919091179055565b005b5f546073906001600160a01b031681565b6040516001600160a01b03909116815260200160405180910390f35b5f60208284031215609e575f5ffd5b81356001600160a01b038116811460b3575f5ffd5b939250505056"
+  }
+}

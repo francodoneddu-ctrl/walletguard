@@ -5,4 +5,4 @@ from .data_store import DataStore
 from .verdict import Result, Signal, Verdict
 
 __all__ = ["analyze", "DataStore", "Result", "Signal", "Verdict"]
-__version__ = "1.5.0"
+__version__ = "1.7.0"
